@@ -1,0 +1,2382 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>نظام سندات التحميل - السند الرسمي</title>
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --navy: #0b2545;
+            --navy-light: #133c6e;
+            --gold: #b8860b;
+            --gold-soft: #fdf8e8;
+            --gold-border: #e5c97b;
+            --bg: #eef1f5;
+            --paper: #ffffff;
+            --ink: #0f172a;
+            --muted: #475569;
+            --line: #cbd5e1;
+            --line-soft: #e2e8f0;
+            --danger: #b91c1c;
+            --danger-bg: #fef2f2;
+            --ok: #15803d;
+            --ok-bg: #f0fdf4;
+            --warn: #92400e;
+            --warn-bg: #fffbeb;
+            --warn-border: #fcd34d;
+        }
+
+        * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+        body {
+            font-family: 'Cairo', sans-serif;
+            background: var(--bg);
+            color: var(--ink);
+            margin: 0;
+            padding: 0;
+            min-height: 100dvh;
+        }
+
+        /* إشعار تم الحفظ بنجاح */
+        .save-toast {
+            position: fixed;
+            top: 14px;
+            left: 50%;
+            transform: translateX(-50%) translateY(-20px);
+            background: var(--ok);
+            color: #fff;
+            padding: 10px 22px;
+            border-radius: 6px;
+            font-size: 14px;
+            font-weight: 800;
+            box-shadow: 0 8px 24px rgba(21, 128, 61, 0.35);
+            z-index: 10000;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.25s ease, transform 0.25s ease;
+            border: 1px solid #86efac;
+            white-space: nowrap;
+        }
+        .save-toast.show {
+            opacity: 1;
+            transform: translateX(-50%) translateY(0);
+        }
+        .save-toast.err {
+            background: var(--danger);
+            border-color: #fecaca;
+            box-shadow: 0 8px 24px rgba(185, 28, 28, 0.35);
+        }
+
+        /* الشريط العلوي الرسمي */
+        .corp-topbar {
+            background: var(--navy);
+            color: #fff;
+            border-bottom: 3px solid var(--gold);
+            position: sticky;
+            top: 0;
+            z-index: 200;
+        }
+        .topbar-inner {
+            max-width: 860px;
+            margin: 0 auto;
+            padding: 10px 14px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+        }
+        .brand-block { display: flex; flex-direction: column; }
+        .brand-name { font-size: 15px; font-weight: 900; letter-spacing: 0.2px; }
+        .sync-pill {
+            font-size: 11px;
+            font-weight: 700;
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            margin-top: 2px;
+            color: #cbd5e1;
+        }
+        .sync-pill.saved { color: #86efac; }
+        .sync-pill.saving { color: #fde047; }
+        .sync-pill.error { color: #fca5a5; }
+        .sync-dot { width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
+
+        .btn-new-doc {
+            background: var(--gold);
+            color: #fff;
+            border: none;
+            padding: 8px 13px;
+            border-radius: 4px;
+            font-family: inherit;
+            font-size: 13px;
+            font-weight: 800;
+            cursor: pointer;
+            white-space: nowrap;
+        }
+        .btn-new-doc:active { opacity: 0.9; }
+
+        /* تبويبات الشركات الرسمية */
+        .corp-tabs {
+            background: #fff;
+            border-bottom: 1px solid var(--line);
+            box-shadow: 0 1px 3px rgba(0,0,0,0.04);
+        }
+        .tabs-inner {
+            max-width: 860px;
+            margin: 0 auto;
+            display: flex;
+        }
+        .tab-btn {
+            flex: 1;
+            background: transparent;
+            border: none;
+            border-bottom: 3px solid transparent;
+            padding: 12px 4px;
+            font-family: inherit;
+            font-size: 13px;
+            font-weight: 800;
+            color: var(--muted);
+            cursor: pointer;
+            transition: 0.15s;
+            white-space: nowrap;
+        }
+        .tab-btn.active {
+            color: var(--navy);
+            border-bottom-color: var(--navy);
+            background: #f8fafc;
+        }
+
+        /* الحاوية */
+        .container {
+            max-width: 860px;
+            margin: 14px auto 30px auto;
+            padding: 0 10px;
+        }
+
+        .panel { display: none; }
+        .panel.active { display: block; }
+
+        /* ورقة المستند الرسمية */
+        .doc-paper {
+            background: var(--paper);
+            border: 1px solid var(--line);
+            border-top: 4px solid var(--navy);
+            box-shadow: 0 2px 10px rgba(11, 37, 69, 0.06);
+            padding: 16px;
+        }
+
+        /* ترويسة السند في واجهة الإدخال */
+        .doc-head-grid {
+            display: flex;
+            justify-content: space-between;
+            align-items: stretch;
+            gap: 10px;
+            padding-bottom: 12px;
+            margin-bottom: 14px;
+            border-bottom: 2px solid var(--navy);
+            flex-wrap: wrap;
+        }
+        .doc-title-box h2 {
+            margin: 0;
+            font-size: 18px;
+            font-weight: 900;
+            color: var(--navy);
+        }
+        .doc-title-box p {
+            margin: 2px 0 0 0;
+            font-size: 12px;
+            font-weight: 700;
+            color: var(--muted);
+        }
+        .doc-serial-strip {
+            display: flex;
+            border: 1.5px solid var(--navy);
+            background: #f8fafc;
+            border-radius: 4px;
+            overflow: hidden;
+        }
+        .serial-cell {
+            padding: 6px 12px;
+            text-align: center;
+            border-left: 1px solid var(--line);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+        }
+        .serial-cell:last-child { border-left: none; }
+        .serial-cell small {
+            font-size: 10px;
+            font-weight: 800;
+            color: var(--muted);
+        }
+        .serial-cell .seq-val {
+            font-size: 20px;
+            font-weight: 900;
+            color: var(--navy);
+            line-height: 1.2;
+        }
+        .serial-cell .dt-val {
+            font-size: 13px;
+            font-weight: 800;
+            color: var(--ink);
+            line-height: 1.25;
+        }
+        .serial-cell .tm-val {
+            font-size: 12px;
+            font-weight: 800;
+            color: var(--gold);
+            line-height: 1.25;
+        }
+
+        /* عناوين الأقسام */
+        .sec-label {
+            font-size: 12px;
+            font-weight: 900;
+            color: var(--navy);
+            background: #f1f5f9;
+            border-right: 4px solid var(--gold);
+            padding: 6px 10px;
+            margin: 0 0 10px 0;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+
+        .form-grid-3 {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 10px;
+            margin-bottom: 14px;
+        }
+        .form-grid-2 {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 10px;
+            margin-bottom: 10px;
+        }
+        @media (max-width: 560px) {
+            .form-grid-3 { grid-template-columns: 1fr 1fr; }
+            .form-grid-3 .span-full { grid-column: 1 / -1; }
+        }
+
+        .f-group { display: flex; flex-direction: column; }
+        .f-group label {
+            font-size: 12px;
+            font-weight: 800;
+            color: var(--navy);
+            margin-bottom: 4px;
+        }
+        input, select {
+            width: 100%;
+            padding: 9px 10px;
+            border: 1px solid var(--line);
+            border-radius: 4px;
+            font-family: inherit;
+            font-size: 14px;
+            font-weight: 700;
+            color: var(--ink);
+            background: #fff;
+        }
+        input:focus, select:focus {
+            outline: none;
+            border-color: var(--navy);
+            box-shadow: 0 0 0 2px rgba(11, 37, 69, 0.1);
+        }
+        input.err-input {
+            border-color: var(--danger) !important;
+            background: var(--danger-bg) !important;
+            color: var(--danger) !important;
+        }
+
+        /* صندوق فحص رقم الطلب */
+        .history-alert {
+            display: none;
+            padding: 9px 12px;
+            border-radius: 4px;
+            font-size: 12.5px;
+            font-weight: 800;
+            margin-bottom: 10px;
+            line-height: 1.5;
+        }
+        .history-alert.is-new {
+            display: block;
+            background: var(--ok-bg);
+            color: var(--ok);
+            border: 1px solid #bbf7d0;
+        }
+        .history-alert.is-partial {
+            display: block;
+            background: var(--warn-bg);
+            color: var(--warn);
+            border: 1px solid var(--warn-border);
+        }
+        .history-alert.is-full {
+            display: block;
+            background: var(--danger-bg);
+            color: var(--danger);
+            border: 1px solid #fecaca;
+        }
+        .history-actions {
+            margin-top: 6px;
+            display: flex;
+            gap: 6px;
+            flex-wrap: wrap;
+        }
+        .btn-autofill {
+            background: var(--navy);
+            color: #fff;
+            border: none;
+            padding: 4px 10px;
+            border-radius: 4px;
+            font-family: inherit;
+            font-size: 12px;
+            font-weight: 800;
+            cursor: pointer;
+        }
+
+        /* صندوق إدخال بند جديد */
+        .entry-box {
+            border: 1px solid var(--line);
+            background: #fafbfd;
+            padding: 12px;
+            border-radius: 4px;
+            margin-bottom: 12px;
+        }
+        .entry-pieces-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr 0.9fr;
+            gap: 8px;
+            align-items: end;
+        }
+
+        .err-banner {
+            display: none;
+            background: var(--danger-bg);
+            color: var(--danger);
+            border: 1px solid #fecaca;
+            padding: 7px 10px;
+            border-radius: 4px;
+            font-size: 12px;
+            font-weight: 800;
+            margin-top: 8px;
+        }
+
+        /* أزرار رسمية */
+        .btn {
+            border: none;
+            border-radius: 4px;
+            font-family: inherit;
+            font-weight: 800;
+            cursor: pointer;
+            padding: 10px 14px;
+            font-size: 14px;
+            transition: 0.15s;
+        }
+        .btn-navy { background: var(--navy); color: #fff; }
+        .btn-navy:hover { background: var(--navy-light); }
+        .btn-ok { background: var(--ok); color: #fff; }
+        .btn-gold { background: var(--gold); color: #fff; }
+        .btn-outline { background: #fff; color: var(--navy); border: 1px solid var(--navy); }
+        .btn-sm { padding: 5px 9px; font-size: 12px; }
+        .btn-danger-sm { background: var(--danger-bg); color: var(--danger); border: 1px solid #fecaca; padding: 5px 9px; font-size: 12px; }
+
+        .bottom-actions-grid {
+            display: grid;
+            grid-template-columns: 1fr 1.5fr;
+            gap: 8px;
+        }
+
+        /* جدول الشركات الرسمي */
+        .tbl-wrap {
+            border: 1px solid var(--navy);
+            overflow-x: auto;
+            margin-bottom: 14px;
+            background: #fff;
+        }
+        .corp-table {
+            width: 100%;
+            border-collapse: collapse;
+            min-width: 510px;
+        }
+        .corp-table th {
+            background: var(--navy);
+            color: #fff;
+            padding: 8px 5px;
+            font-size: 12px;
+            font-weight: 800;
+            text-align: center;
+            border-left: 1px solid rgba(255,255,255,0.18);
+        }
+        .corp-table th:last-child { border-left: none; }
+        .corp-table td {
+            padding: 8px 5px;
+            font-size: 13px;
+            font-weight: 700;
+            text-align: center;
+            border-bottom: 1px solid var(--line-soft);
+            border-left: 1px solid var(--line-soft);
+        }
+        .corp-table td:last-child { border-left: none; }
+        .corp-table tbody tr:nth-child(even) { background: #f8fafc; }
+        .corp-table tbody tr.row-short { background: #fff5f5; }
+
+        /* وسم تكميل الطلب */
+        .ref-badge {
+            display: inline-block;
+            margin-top: 3px;
+            padding: 1px 6px;
+            border-radius: 3px;
+            background: var(--gold-soft);
+            color: var(--warn);
+            border: 1px solid var(--gold-border);
+            font-size: 10.5px;
+            font-weight: 800;
+            line-height: 1.35;
+        }
+        .arch-comp-note {
+            display: block;
+            margin-top: 3px;
+            font-size: 10px;
+            font-weight: 800;
+            color: var(--navy);
+            background: var(--gold-soft);
+            border: 1px solid var(--gold-border);
+            border-radius: 3px;
+            padding: 1px 4px;
+        }
+
+        /* أزرار الزائد والناقص في الجدول */
+        .qty-stepper {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 5px;
+        }
+        .qty-btn {
+            width: 26px;
+            height: 26px;
+            border-radius: 4px;
+            border: 1px solid var(--line);
+            background: #fff;
+            color: var(--navy);
+            font-family: inherit;
+            font-size: 16px;
+            font-weight: 900;
+            line-height: 1;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            padding: 0;
+            user-select: none;
+        }
+        .qty-btn.plus {
+            background: var(--ok-bg);
+            color: var(--ok);
+            border-color: #86efac;
+        }
+        .qty-btn.minus {
+            background: var(--danger-bg);
+            color: var(--danger);
+            border-color: #fecaca;
+        }
+        .qty-btn:active:not(:disabled) {
+            transform: scale(0.92);
+        }
+        .qty-btn:disabled {
+            opacity: 0.35;
+            cursor: not-allowed;
+        }
+        .qty-val {
+            min-width: 24px;
+            display: inline-block;
+            text-align: center;
+            font-weight: 900;
+        }
+
+        .st-tag {
+            display: inline-block;
+            padding: 2px 7px;
+            border-radius: 3px;
+            font-size: 11px;
+            font-weight: 800;
+            white-space: nowrap;
+        }
+        .st-ok { background: var(--ok-bg); color: var(--ok); border: 1px solid #bbf7d0; }
+        .st-bad { background: var(--danger-bg); color: var(--danger); border: 1px solid #fecaca; }
+
+        /* شريط الملخص السفلي في الإدخال */
+        .totals-strip {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            border: 1px solid var(--line);
+            margin-bottom: 14px;
+            background: #f8fafc;
+        }
+        .tot-cell {
+            padding: 8px;
+            text-align: center;
+            border-left: 1px solid var(--line);
+        }
+        .tot-cell:last-child { border-left: none; }
+        .tot-cell small { display: block; font-size: 11px; font-weight: 800; color: var(--muted); }
+        .tot-cell strong { font-size: 17px; font-weight: 900; color: var(--navy); }
+
+        /* تبويب تقرير الإنتاج اليومي */
+        .rep-toolbar {
+            display: grid;
+            grid-template-columns: 1.2fr 1fr;
+            gap: 10px;
+            margin-bottom: 10px;
+            align-items: end;
+        }
+        @media (max-width: 560px) {
+            .rep-toolbar { grid-template-columns: 1fr; }
+        }
+        .rep-date-nav {
+            display: flex;
+            gap: 6px;
+            align-items: center;
+        }
+        .rep-date-nav input[type="date"] {
+            flex: 1;
+            min-width: 0;
+        }
+        .rep-kpi-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            border: 1.5px solid var(--navy);
+            background: #f8fafc;
+            margin-bottom: 12px;
+        }
+        @media (max-width: 520px) {
+            .rep-kpi-grid { grid-template-columns: repeat(2, 1fr); }
+        }
+        .rep-kpi {
+            padding: 9px 6px;
+            text-align: center;
+            border-left: 1px solid var(--line);
+            border-bottom: 1px solid var(--line);
+        }
+        .rep-kpi:last-child { border-left: none; }
+        .rep-kpi small {
+            display: block;
+            font-size: 11px;
+            font-weight: 800;
+            color: var(--muted);
+        }
+        .rep-kpi strong {
+            font-size: 18px;
+            font-weight: 900;
+            color: var(--navy);
+        }
+        .rep-dept-chips {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px;
+            margin-bottom: 12px;
+        }
+        .rep-dept-chip {
+            background: #f1f5f9;
+            border: 1px solid var(--line);
+            border-radius: 4px;
+            padding: 4px 10px;
+            font-size: 12px;
+            font-weight: 800;
+            color: var(--navy);
+        }
+        .rep-dept-chip span {
+            color: var(--ok);
+            font-weight: 900;
+        }
+        .rep-print-head {
+            display: none;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 2px solid var(--navy);
+            padding-bottom: 8px;
+            margin-bottom: 12px;
+        }
+        .rep-slip-card {
+            border: 1.5px solid var(--navy);
+            margin-bottom: 12px;
+            background: #fff;
+            page-break-inside: avoid;
+            break-inside: avoid;
+        }
+        .rep-slip-head {
+            background: #f1f5f9;
+            border-bottom: 1px solid var(--navy);
+            padding: 7px 10px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+        .rep-slip-meta {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            align-items: center;
+            font-size: 12.5px;
+            font-weight: 800;
+            color: var(--ink);
+        }
+        .rep-slip-seq {
+            background: var(--navy);
+            color: #fff;
+            padding: 2px 8px;
+            border-radius: 3px;
+            font-weight: 900;
+        }
+        .rep-slip-foot {
+            background: #f8fafc;
+            border-top: 1px solid var(--line);
+            padding: 5px 10px;
+            display: flex;
+            justify-content: space-between;
+            font-size: 12px;
+            font-weight: 800;
+            color: var(--navy);
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+
+        /* فلاتر الأرشيف */
+        .arch-controls {
+            display: flex;
+            gap: 8px;
+            margin-bottom: 12px;
+            flex-wrap: wrap;
+        }
+        .arch-controls input { flex: 1; min-width: 180px; }
+        .filter-tabs { display: flex; gap: 6px; margin-bottom: 12px; }
+        .f-tab {
+            padding: 6px 12px;
+            font-size: 12px;
+            font-weight: 800;
+            border: 1px solid var(--line);
+            background: #fff;
+            color: var(--muted);
+            border-radius: 4px;
+            cursor: pointer;
+            font-family: inherit;
+        }
+        .f-tab.active { background: var(--navy); color: #fff; border-color: var(--navy); }
+
+        /* ==============================================================
+           المعاينة والطباعة الرسمية (فاتورة شركات كبرى - شاشة واحدة ثابتة)
+           ============================================================== */
+        #previewModal {
+            display: none;
+            position: fixed;
+            inset: 0;
+            z-index: 9999;
+            background: #fff;
+            width: 100vw;
+            height: 100dvh;
+            flex-direction: column;
+            padding: 6px;
+            overflow: hidden;
+        }
+        #previewModal.open { display: flex; }
+
+        .pv-bar {
+            display: flex;
+            gap: 6px;
+            margin-bottom: 6px;
+            flex-shrink: 0;
+        }
+        .pv-bar button {
+            flex: 1;
+            padding: 8px 4px;
+            font-size: 12px;
+            font-weight: 800;
+            border: none;
+            border-radius: 4px;
+            color: #fff;
+            font-family: inherit;
+            cursor: pointer;
+        }
+
+        .inv-sheet {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            border: 2px solid var(--navy);
+            background: #fff;
+            overflow: hidden;
+        }
+        .inv-gold-rule {
+            height: 4px;
+            background: var(--gold);
+            flex-shrink: 0;
+        }
+        .inv-inner {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            padding: 8px 10px;
+            overflow: hidden;
+        }
+
+        .inv-top {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding-bottom: 6px;
+            border-bottom: 2px solid var(--navy);
+            margin-bottom: 6px;
+            gap: 8px;
+        }
+        .inv-co-info h1 {
+            margin: 0;
+            font-size: 17px;
+            font-weight: 900;
+            color: var(--navy);
+            line-height: 1.2;
+        }
+        .inv-co-info p {
+            margin: 2px 0 0 0;
+            font-size: 11px;
+            font-weight: 700;
+            color: var(--muted);
+        }
+        .inv-center-logo img {
+            max-height: 46px;
+            max-width: 95px;
+            object-fit: contain;
+            display: none;
+        }
+        .inv-doc-box {
+            border: 1.5px solid var(--navy);
+            background: var(--gold-soft);
+            padding: 4px 10px;
+            text-align: center;
+            min-width: 115px;
+        }
+        .inv-doc-box .doc-lbl {
+            font-size: 11px;
+            font-weight: 900;
+            color: var(--navy);
+            border-bottom: 1px solid var(--gold-border);
+            padding-bottom: 2px;
+            margin-bottom: 2px;
+        }
+        .inv-doc-box .doc-no {
+            font-size: 15px;
+            font-weight: 900;
+            color: var(--danger);
+        }
+
+        .inv-meta-tbl {
+            width: 100%;
+            border-collapse: collapse;
+            margin-bottom: 6px;
+            border: 1px solid var(--navy);
+        }
+        .inv-meta-tbl th {
+            background: #f1f5f9;
+            color: var(--navy);
+            font-size: 10px;
+            font-weight: 800;
+            padding: 3px 4px;
+            border: 1px solid var(--line);
+            text-align: center;
+        }
+        .inv-meta-tbl td {
+            font-size: 12px;
+            font-weight: 800;
+            color: var(--ink);
+            padding: 4px;
+            border: 1px solid var(--line);
+            text-align: center;
+        }
+        .inv-meta-time {
+            display: block;
+            font-size: 10.5px;
+            color: var(--gold);
+            font-weight: 800;
+        }
+
+        .inv-items-wrap {
+            flex: 1;
+            border: 1px solid var(--navy);
+            margin-bottom: 6px;
+            overflow: hidden;
+        }
+        .inv-table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+        .inv-table th {
+            background: var(--navy);
+            color: #fff;
+            font-size: 10.5px;
+            font-weight: 800;
+            padding: 5px 3px;
+            text-align: center;
+            border-left: 1px solid rgba(255,255,255,0.2);
+        }
+        .inv-table th:last-child { border-left: none; }
+        .inv-table td {
+            font-size: 11.5px;
+            font-weight: 700;
+            padding: 5px 3px;
+            text-align: center;
+            border-bottom: 1px solid var(--line);
+            border-left: 1px solid var(--line);
+        }
+        .inv-table td:last-child { border-left: none; }
+        .inv-table tr:nth-child(even) td { background: #f8fafc; }
+        .inv-table tr.tr-short td { background: #fef2f2; }
+        .inv-table .ref-badge {
+            font-size: 9.5px;
+            padding: 0 5px;
+            margin-top: 2px;
+        }
+
+        .inv-summary-tbl {
+            width: 100%;
+            border-collapse: collapse;
+            margin-bottom: 6px;
+            border: 1.5px solid var(--navy);
+        }
+        .inv-summary-tbl td {
+            width: 25%;
+            padding: 4px;
+            text-align: center;
+            border-left: 1px solid var(--line);
+        }
+        .inv-summary-tbl td:last-child { border-left: none; }
+        .inv-summary-tbl small {
+            display: block;
+            font-size: 9.5px;
+            font-weight: 800;
+            color: var(--muted);
+        }
+        .inv-summary-tbl strong {
+            font-size: 14px;
+            font-weight: 900;
+        }
+
+        .inv-footer {
+            display: flex;
+            justify-content: space-between;
+            padding: 4px 10px 2px 10px;
+            font-size: 11.5px;
+            font-weight: 800;
+            color: var(--navy);
+        }
+        .inv-sig { text-align: center; width: 38%; }
+        .inv-sig-line { margin-top: 18px; border-top: 1px solid var(--navy); }
+
+        @media print {
+            body { background: #fff; }
+            .no-print { display: none !important; }
+            body.printing-report main.container {
+                display: block !important;
+                max-width: 100%;
+                margin: 0;
+                padding: 0;
+            }
+            body.printing-report .doc-paper {
+                border: none;
+                box-shadow: none;
+                padding: 0;
+            }
+            body.printing-report .rep-print-head {
+                display: flex !important;
+            }
+            #previewModal.open { position: relative; height: auto; padding: 0; overflow: visible; }
+            * { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- إشعار الحفظ -->
+    <div id="saveToast" class="save-toast">تم الحفظ بنجاح ✓</div>
+
+    <!-- الشريط العلوي -->
+    <header class="corp-topbar no-print">
+        <div class="topbar-inner">
+            <div class="brand-block">
+                <div class="brand-name" id="topCompanyName">شركة عباس للزجاج</div>
+                <div id="syncStatus" class="sync-pill"><span class="sync-dot"></span> جاري الاتصال بالسيرفر...</div>
+            </div>
+            <button class="btn-new-doc" onclick="startNewOrder()">+ سند تحميل جديد</button>
+        </div>
+    </header>
+
+    <!-- التبويبات -->
+    <nav class="corp-tabs no-print">
+        <div class="tabs-inner">
+            <button class="tab-btn active" id="tab-order" onclick="switchTab('order')">سند التحميل</button>
+            <button class="tab-btn" id="tab-report" onclick="switchTab('report')">تقرير الإنتاج</button>
+            <button class="tab-btn" id="tab-archive" onclick="switchTab('archive')">الأرشيف السحابي</button>
+            <button class="tab-btn" id="tab-settings" onclick="switchTab('settings')">الإعدادات</button>
+        </div>
+    </nav>
+
+    <main class="container no-print">
+
+        <!-- 1. واجهة سند التحميل -->
+        <section id="panel-order" class="panel active">
+            <div class="doc-paper">
+
+                <div class="doc-head-grid">
+                    <div class="doc-title-box">
+                        <h2>سند تحميل وإخراج زجاج</h2>
+                        <p id="editModeNote">الحفظ تلقائي في السيرفر عند أي إضافة أو تعديل</p>
+                    </div>
+                    <div class="doc-serial-strip">
+                        <div class="serial-cell">
+                            <small>سند تحميل رقم (مقفول)</small>
+                            <div class="seq-val"><span id="seqDisplay">1</span></div>
+                        </div>
+                        <div class="serial-cell">
+                            <small>التاريخ والوقت</small>
+                            <div class="dt-val" id="dateDisplay">----/--/--</div>
+                            <div class="tm-val" id="timeDisplay">--:--</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- بيانات النقل -->
+                <div class="sec-label">أولاً: بيانات السيارة والاستلام</div>
+                <div class="form-grid-3">
+                    <div class="f-group">
+                        <label>رقم السيارة</label>
+                        <input type="text" id="carNumber" placeholder="مثال: 516785" oninput="scheduleAutoSave()">
+                    </div>
+                    <div class="f-group">
+                        <label>اسم السائق / المستلم</label>
+                        <input type="text" id="driverName" placeholder="مثال: ابو النور" oninput="scheduleAutoSave()">
+                    </div>
+                    <div class="f-group span-full">
+                        <label>قسم التحميل</label>
+                        <select id="departmentSelect" onchange="toggleDeptManual(); scheduleAutoSave();">
+                            <option value="المعمل">المعمل</option>
+                            <option value="قسم الدبل">قسم الدبل</option>
+                            <option value="قسم الرسم">قسم الرسم</option>
+                            <option value="قسم السيكوريت">قسم السيكوريت</option>
+                            <option value="المستودع">المستودع</option>
+                            <option value="other">أخرى (إدخال يدوي)...</option>
+                        </select>
+                        <input type="text" id="departmentManual" placeholder="اكتب اسم القسم..." style="display:none; margin-top:6px;" oninput="scheduleAutoSave()">
+                    </div>
+                </div>
+
+                <!-- إدخال الطلبات -->
+                <div class="sec-label">
+                    <span>ثانياً: إدراج طلبات الزبائن</span>
+                    <span id="liveStatusTag" class="st-tag st-ok" style="display:none;">كامل</span>
+                </div>
+                <div class="entry-box">
+                    <div class="form-grid-2">
+                        <div class="f-group">
+                            <label>رقم الطلب (يفحص تلقائياً)</label>
+                            <input type="text" id="inNum" placeholder="اكتب رقم الطلب..." oninput="checkOrderHistory()" onkeypress="if(event.key==='Enter') document.getElementById('inCust').focus()">
+                        </div>
+                        <div class="f-group">
+                            <label>اسم الزبون</label>
+                            <input type="text" id="inCust" placeholder="اسم الزبون" onkeypress="if(event.key==='Enter') document.getElementById('inTotal').focus()">
+                        </div>
+                    </div>
+
+                    <!-- نتيجة فحص رقم الطلب -->
+                    <div id="orderHistoryBox" class="history-alert"></div>
+
+                    <div class="entry-pieces-row">
+                        <div class="f-group">
+                            <label>العدد الكلي</label>
+                            <input type="number" id="inTotal" placeholder="الكلي" min="1" oninput="validatePieces(true)" onkeypress="if(event.key==='Enter') document.getElementById('inLoaded').focus()">
+                        </div>
+                        <div class="f-group">
+                            <label>المحمّل الآن</label>
+                            <input type="number" id="inLoaded" placeholder="المحمّل" min="1" oninput="validatePieces(false)" onkeypress="if(event.key==='Enter') addItem()">
+                        </div>
+                        <button type="button" class="btn btn-navy" style="height: 42px;" onclick="addItem()">إضافة بند</button>
+                    </div>
+                    <div id="piecesErr" class="err-banner">خطأ: لا يمكن أن يكون العدد المحمّل أكبر من العدد الكلي للطلب.</div>
+                </div>
+
+                <!-- جدول البنود -->
+                <div class="tbl-wrap">
+                    <table class="corp-table">
+                        <thead>
+                            <tr>
+                                <th style="width: 6%;">م</th>
+                                <th style="width: 14%;">رقم الطلب</th>
+                                <th>اسم الزبون / البيان</th>
+                                <th style="width: 9%;">الكلي</th>
+                                <th style="width: 20%;">المحمّل</th>
+                                <th style="width: 9%;">المتبقي</th>
+                                <th style="width: 13%;">الحالة</th>
+                                <th style="width: 10%;">حذف</th>
+                            </tr>
+                        </thead>
+                        <tbody id="itemsTableBody">
+                            <tr><td colspan="8" style="padding: 20px; color: var(--muted);">لم يتم إدراج أي طلبات بعد.</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+
+                <!-- شريط المجاميع -->
+                <div class="totals-strip">
+                    <div class="tot-cell">
+                        <small>عدد الطلبات</small>
+                        <strong id="sumOrders">0</strong>
+                    </div>
+                    <div class="tot-cell">
+                        <small>إجمالي المحمّل</small>
+                        <strong id="sumLoaded" style="color: var(--ok);">0</strong>
+                    </div>
+                    <div class="tot-cell">
+                        <small>إجمالي المتبقي</small>
+                        <strong id="sumRem" style="color: var(--danger);">0</strong>
+                    </div>
+                </div>
+
+                <div class="bottom-actions-grid">
+                    <button class="btn btn-ok" style="padding: 13px; font-size: 14px;" onclick="manualSaveOrder()">💾 حفظ السند</button>
+                    <button class="btn btn-navy" style="padding: 13px; font-size: 14px;" onclick="openPreviewCurrent()">معاينة السند (طباعة / لقطة)</button>
+                </div>
+            </div>
+        </section>
+
+        <!-- 2. واجهة تقرير الإنتاج اليومي -->
+        <section id="panel-report" class="panel">
+            <div class="doc-paper">
+                <div class="rep-print-head">
+                    <div>
+                        <strong id="repPrintComp" style="font-size: 17px; color: var(--navy);">شركة عباس للزجاج</strong>
+                        <div style="font-size: 12px; font-weight: 800; color: var(--muted);">تقرير الإنتاج والتحميل اليومي</div>
+                    </div>
+                    <div style="text-align: left; font-size: 12.5px; font-weight: 800;">
+                        <div>التاريخ: <span id="repPrintDate">----/--/--</span></div>
+                        <div>القسم: <span id="repPrintDept">جميع الأقسام</span></div>
+                    </div>
+                </div>
+
+                <div class="sec-label no-print">
+                    <span>تقرير الإنتاج والتحميل حسب اليوم</span>
+                    <div style="display:flex; gap:6px;">
+                        <button class="btn btn-outline btn-sm" onclick="refreshDailyReport()">تحديث</button>
+                        <button class="btn btn-navy btn-sm" onclick="printDailyReport()">طباعة التقرير</button>
+                    </div>
+                </div>
+
+                <div class="rep-toolbar no-print">
+                    <div class="f-group">
+                        <label>اختر اليوم</label>
+                        <div class="rep-date-nav">
+                            <button type="button" class="btn btn-outline btn-sm" onclick="shiftReportDate(-1)" title="اليوم السابق">السابق</button>
+                            <input type="date" id="reportDateInput" onchange="renderDailyReport()">
+                            <button type="button" class="btn btn-outline btn-sm" onclick="shiftReportDate(1)" title="اليوم التالي">التالي</button>
+                            <button type="button" class="btn btn-gold btn-sm" onclick="setReportToday()">اليوم</button>
+                        </div>
+                    </div>
+                    <div class="f-group">
+                        <label>تصفية حسب القسم</label>
+                        <select id="reportDeptFilter" onchange="renderDailyReport()">
+                            <option value="all">جميع الأقسام</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="rep-kpi-grid">
+                    <div class="rep-kpi">
+                        <small>عدد السندات</small>
+                        <strong id="repSlipsCount">0</strong>
+                    </div>
+                    <div class="rep-kpi">
+                        <small>عدد الطلبات</small>
+                        <strong id="repOrdersCount">0</strong>
+                    </div>
+                    <div class="rep-kpi">
+                        <small>إجمالي المحمّل</small>
+                        <strong id="repLoadedSum" style="color: var(--ok);">0</strong>
+                    </div>
+                    <div class="rep-kpi">
+                        <small>إجمالي المتبقي</small>
+                        <strong id="repRemSum" style="color: var(--danger);">0</strong>
+                    </div>
+                </div>
+
+                <div id="repDeptSummary" class="rep-dept-chips"></div>
+
+                <div id="dailyReportList"></div>
+            </div>
+        </section>
+
+        <!-- 3. واجهة الأرشيف السحابي -->
+        <section id="panel-archive" class="panel">
+            <div class="doc-paper">
+                <div class="sec-label">
+                    <span>سجل سندات التحميل المحفوظة في السيرفر</span>
+                    <button class="btn btn-outline btn-sm" onclick="loadArchive(true)">تحديث السجل</button>
+                </div>
+
+                <div class="arch-controls">
+                    <input type="text" id="archSearch" placeholder="بحث برقم السند، رقم الطلب، السائق، السيارة، أو اسم الزبون..." oninput="renderArchive()">
+                </div>
+
+                <div class="filter-tabs">
+                    <button class="f-tab active" onclick="setArchFilter('all', this)">الكل</button>
+                    <button class="f-tab" onclick="setArchFilter('partial', this)">الناقصة فقط</button>
+                    <button class="f-tab" onclick="setArchFilter('complete', this)">المكتملة فقط</button>
+                </div>
+
+                <div class="tbl-wrap">
+                    <table class="corp-table">
+                        <thead>
+                            <tr>
+                                <th style="width: 11%;">السند</th>
+                                <th style="width: 22%;">التاريخ والوقت</th>
+                                <th>السائق / السيارة</th>
+                                <th style="width: 18%;">الحالة</th>
+                                <th style="width: 24%;">إجراءات</th>
+                            </tr>
+                        </thead>
+                        <tbody id="archiveTableBody">
+                            <tr><td colspan="5" style="padding: 20px; color: var(--muted);">جاري تحميل الأرشيف...</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+
+        <!-- 4. واجهة الإعدادات -->
+        <section id="panel-settings" class="panel">
+            <div class="doc-paper">
+                <div class="sec-label">بيانات الترويسة الرسمية للشركة</div>
+                <div class="f-group" style="margin-bottom: 10px;">
+                    <label>اسم الشركة</label>
+                    <input type="text" id="setCompName" value="شركة عباس للزجاج">
+                </div>
+                <div class="form-grid-2">
+                    <div class="f-group">
+                        <label>العنوان</label>
+                        <input type="text" id="setCompAddr" value="ريف دمشق - الباردة">
+                    </div>
+                    <div class="f-group">
+                        <label>رقم الهاتف</label>
+                        <input type="text" id="setCompPhone" value="4079">
+                    </div>
+                </div>
+                <div class="f-group" style="margin-bottom: 14px;">
+                    <label>شعار الشركة الرسمي (اللوغو)</label>
+                    <input type="file" id="setLogoInput" accept="image/*">
+                    <img id="setLogoPreview" src="" style="max-height: 75px; margin-top: 8px; display: none; border: 1px solid var(--line); padding: 4px; width: fit-content;">
+                </div>
+                <button class="btn btn-navy" style="width: 100%;" onclick="saveSettingsToServer()">حفظ الإعدادات في السيرفر</button>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- 5. شاشة المعاينة والطباعة (سند الشركات الرسمي) -->
+    <div id="previewModal">
+        <div class="pv-bar no-print" id="pvBar">
+            <button style="background: var(--gold);" onclick="screenshotMode()">لقطة شاشة</button>
+            <button style="background: var(--navy);" onclick="window.print()">طباعة السند</button>
+            <button style="background: #475569;" onclick="closePreview()">إغلاق</button>
+        </div>
+
+        <div class="inv-sheet">
+            <div class="inv-gold-rule"></div>
+            <div class="inv-inner">
+
+                <div class="inv-top">
+                    <div class="inv-co-info">
+                        <h1 id="pvCompName">شركة عباس للزجاج</h1>
+                        <p><span id="pvCompAddr">ريف دمشق - الباردة</span> &nbsp;|&nbsp; هاتف: <span id="pvCompPhone">4079</span></p>
+                    </div>
+                    <div class="inv-center-logo">
+                        <img id="pvLogo" src="">
+                    </div>
+                    <div class="inv-doc-box">
+                        <div class="doc-lbl">سند تحميل</div>
+                        <div class="doc-no">رقم <span id="pvSeq">1</span></div>
+                    </div>
+                </div>
+
+                <table class="inv-meta-tbl">
+                    <thead>
+                        <tr>
+                            <th>التاريخ والوقت</th>
+                            <th>قسم التحميل</th>
+                            <th>رقم السيارة</th>
+                            <th>اسم السائق / المستلم</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td>
+                                <span id="pvDate">----/--/--</span>
+                                <span class="inv-meta-time" id="pvTime">--:--</span>
+                            </td>
+                            <td id="pvDept" style="color: var(--navy);">---</td>
+                            <td id="pvCar" style="color: var(--danger);">---</td>
+                            <td id="pvDriver" style="color: var(--ok);">---</td>
+                        </tr>
+                    </tbody>
+                </table>
+
+                <div class="inv-items-wrap">
+                    <table class="inv-table">
+                        <thead>
+                            <tr>
+                                <th style="width: 6%;">م</th>
+                                <th style="width: 15%;">رقم الطلب</th>
+                                <th>اسم الزبون / البيان</th>
+                                <th style="width: 10%;">الكلي</th>
+                                <th style="width: 10%;">المحمّل</th>
+                                <th style="width: 10%;">المتبقي</th>
+                                <th style="width: 15%;">الحالة</th>
+                            </tr>
+                        </thead>
+                        <tbody id="pvTableBody"></tbody>
+                    </table>
+                </div>
+
+                <table class="inv-summary-tbl">
+                    <tr>
+                        <td style="background:#f8fafc;">
+                            <small>عدد الطلبات</small>
+                            <strong id="pvSumOrders" style="color: var(--navy);">0</strong>
+                        </td>
+                        <td style="background:#f8fafc;">
+                            <small>المطلوب بهذا السند</small>
+                            <strong id="pvSumTotal" style="color: var(--navy);">0</strong>
+                        </td>
+                        <td style="background: var(--ok-bg);">
+                            <small>إجمالي المحمّل</small>
+                            <strong id="pvSumLoaded" style="color: var(--ok);">0</strong>
+                        </td>
+                        <td id="pvRemTd" style="background: var(--danger-bg);">
+                            <small>المتبقي (نقص)</small>
+                            <strong id="pvSumRem" style="color: var(--danger);">0</strong>
+                        </td>
+                    </tr>
+                </table>
+
+                <div class="inv-footer">
+                    <div class="inv-sig">
+                        <div>مسؤول التحميل / البوابة</div>
+                        <div class="inv-sig-line"></div>
+                    </div>
+                    <div class="inv-sig">
+                        <div>توقيع السائق / المستلم</div>
+                        <div class="inv-sig-line"></div>
+                    </div>
+                </div>
+
+            </div>
+            <div class="inv-gold-rule"></div>
+        </div>
+    </div>
+
+    <script>
+        // ==========================================
+        // إعدادات Supabase
+        // ==========================================
+        const SUPABASE_REST_URL = 'https://rkgbsimnufinzrxawpsl.supabase.co/rest/v1';
+        const SUPABASE_KEY = 'sb_publishable_G_ZBMYvXi4emGPHAQT6QjA_TT0oSA5S';
+
+        function getHeaders(extra = {}) {
+            const headers = {
+                'apikey': SUPABASE_KEY,
+                'Content-Type': 'application/json',
+                ...extra
+            };
+            if (!SUPABASE_KEY.startsWith('sb_publishable_')) {
+                headers['Authorization'] = `Bearer ${SUPABASE_KEY}`;
+            }
+            return headers;
+        }
+
+        // متغيرات الحالة
+        let currentOrderId = null;
+        let currentSeq = 1;
+        let currentDate = '';
+        let currentTime = '';
+        let currentItems = [];
+        let archiveCache = [];
+        let archFilter = 'all';
+        let currentLogoBase64 = '';
+        let lastCheckedHistory = null;
+
+        // محرك الحفظ التلقائي
+        let autoSaveTimer = null;
+        let isSavingNow = false;
+        let hasPendingSave = false;
+
+        function showSaveToast(message, isError = false) {
+            const toast = document.getElementById('saveToast');
+            toast.textContent = message;
+            toast.className = 'save-toast show' + (isError ? ' err' : '');
+            clearTimeout(window._toastT);
+            window._toastT = setTimeout(() => {
+                toast.classList.remove('show');
+            }, 2600);
+        }
+
+        function setSyncStatus(state, text) {
+            const el = document.getElementById('syncStatus');
+            el.className = 'sync-pill ' + state;
+            el.innerHTML = `<span class="sync-dot"></span> ${text}`;
+        }
+
+        function getTodayIso() {
+            const now = new Date();
+            const yyyy = now.getFullYear();
+            const mm = String(now.getMonth() + 1).padStart(2, '0');
+            const dd = String(now.getDate()).padStart(2, '0');
+            return `${yyyy}-${mm}-${dd}`;
+        }
+
+        function normalizeDateKey(dateStr) {
+            if (!dateStr) return '';
+            const parts = String(dateStr).trim().replace(/-/g, '/').split('/');
+            if (parts.length !== 3) return String(dateStr).trim();
+            return `${parts[0].padStart(4, '0')}/${parts[1].padStart(2, '0')}/${parts[2].padStart(2, '0')}`;
+        }
+
+        function updateDateTime() {
+            const now = new Date();
+            const yyyy = now.getFullYear();
+            const mm = String(now.getMonth() + 1).padStart(2, '0');
+            const dd = String(now.getDate()).padStart(2, '0');
+            currentDate = `${yyyy}/${mm}/${dd}`;
+
+            let h = now.getHours();
+            const m = String(now.getMinutes()).padStart(2, '0');
+            const period = h >= 12 ? 'م' : 'ص';
+            h = h % 12 || 12;
+            currentTime = `${String(h).padStart(2, '0')}:${m} ${period}`;
+
+            document.getElementById('dateDisplay').textContent = currentDate;
+            document.getElementById('timeDisplay').textContent = currentTime;
+        }
+
+        async function fetchNextSequence() {
+            try {
+                const res = await fetch(`${SUPABASE_REST_URL}/loading_orders?select=order_seq&order=order_seq.desc&limit=1`, {
+                    headers: getHeaders()
+                });
+                if (!res.ok) throw new Error('HTTP ' + res.status);
+                const data = await res.json();
+                currentSeq = (data.length > 0 && data[0].order_seq) ? (parseInt(data[0].order_seq) + 1) : 1;
+                document.getElementById('seqDisplay').textContent = currentSeq;
+                setSyncStatus('saved', 'متصل بالسيرفر - الحفظ التلقائي جاهز');
+            } catch (err) {
+                console.error(err);
+                setSyncStatus('error', 'تعذر الاتصال بالسيرفر');
+            }
+        }
+
+        // دالة مساعدة لحساب المتبقي والحد الأقصى لبند واحد (مع مراعاة التكميل)
+        function getItemMetrics(it) {
+            const tot = parseInt(it.totalPieces) || 0;
+            const lod = parseInt(it.loadedPieces) || 0;
+            const prevLod = parseInt(it.prevLoaded) || 0;
+            const maxAllowed = Math.max(1, tot - prevLod);
+            const rem = Math.max(0, tot - prevLod - lod);
+            const refSeqs = Array.isArray(it.refSeqs) ? it.refSeqs : [];
+            return { tot, lod, prevLod, maxAllowed, rem, refSeqs };
+        }
+
+        function buildRefBadgeHtml(it) {
+            const { prevLod, refSeqs } = getItemMetrics(it);
+            if (refSeqs.length === 0 && prevLod <= 0) return '';
+            const seqsText = refSeqs.length > 0 ? `سند رقم ${refSeqs.join('، ')}` : 'سند سابق';
+            const prevText = prevLod > 0 ? ` (سابقاً: ${prevLod})` : '';
+            return `<div><span class="ref-badge">تكميل ${seqsText}${prevText}</span></div>`;
+        }
+
+        // ==========================================
+        // فحص رقم الطلب: هل محمّل من قبل ولأي سند تابع؟
+        // ==========================================
+        function getOrderHistoryData(orderNumRaw) {
+            const q = orderNumRaw.trim().toLowerCase();
+            if (!q) return null;
+
+            const records = [];
+            let totalPiecesKnown = 0;
+            let totalLoadedBefore = 0;
+            let lastCustomer = '';
+
+            archiveCache.forEach(order => {
+                if (currentOrderId !== null && order.id === currentOrderId) return;
+                (order.items || []).forEach(it => {
+                    if ((it.num || '').trim().toLowerCase() === q) {
+                        const tot = parseInt(it.totalPieces) || 0;
+                        const lod = parseInt(it.loadedPieces) || 0;
+                        if (tot > totalPiecesKnown) totalPiecesKnown = tot;
+                        totalLoadedBefore += lod;
+                        if (it.cust) lastCustomer = it.cust;
+                        records.push({
+                            seq: order.order_seq,
+                            date: order.order_date,
+                            loaded: lod,
+                            total: tot
+                        });
+                    }
+                });
+            });
+
+            let loadedInCurrent = 0;
+            currentItems.forEach(it => {
+                if ((it.num || '').trim().toLowerCase() === q) {
+                    const tot = parseInt(it.totalPieces) || 0;
+                    const lod = parseInt(it.loadedPieces) || 0;
+                    if (tot > totalPiecesKnown) totalPiecesKnown = tot;
+                    loadedInCurrent += lod;
+                    if (it.cust) lastCustomer = it.cust;
+                }
+            });
+
+            const totalLoadedAll = totalLoadedBefore + loadedInCurrent;
+            const remaining = Math.max(0, totalPiecesKnown - totalLoadedAll);
+            const refSeqs = [...new Set(records.map(r => r.seq))].sort((a, b) => a - b);
+
+            return {
+                found: records.length > 0 || loadedInCurrent > 0,
+                records,
+                refSeqs,
+                loadedInCurrent,
+                totalPiecesKnown,
+                totalLoadedBefore,
+                totalLoadedAll,
+                remaining,
+                lastCustomer
+            };
+        }
+
+        function checkOrderHistory() {
+            const numVal = document.getElementById('inNum').value.trim();
+            const box = document.getElementById('orderHistoryBox');
+            lastCheckedHistory = null;
+
+            if (!numVal) {
+                box.className = 'history-alert';
+                box.innerHTML = '';
+                validatePieces(false);
+                return;
+            }
+
+            const info = getOrderHistoryData(numVal);
+            lastCheckedHistory = info;
+
+            if (!info.found) {
+                box.className = 'history-alert is-new';
+                box.innerHTML = `✔ الطلب رقم (${numVal}) جديد — لم يتم تحميله من قبل.`;
+                validatePieces(false);
+                return;
+            }
+
+            const slipsText = info.records.map(r => `سند تحميل رقم ${r.seq} (${r.loaded} قطعة)`).join(' ، ');
+            const currentNote = info.loadedInCurrent > 0 ? ` + مدرج حالياً بهذا السند (${info.loadedInCurrent} قطعة)` : '';
+            const allSlipsLabel = (slipsText || '') + currentNote;
+
+            if (info.remaining === 0 && info.totalPiecesKnown > 0) {
+                box.className = 'history-alert is-full';
+                box.innerHTML = `
+                    <div>⛔ تنبيه: هذا الطلب محمّل بالكامل مسبقاً!</div>
+                    <div>تابع إلى: <strong>${allSlipsLabel}</strong></div>
+                    <div>الزبون: ${info.lastCustomer || '-'} &nbsp;|&nbsp; المحمّل: ${info.totalLoadedAll} من ${info.totalPiecesKnown} (المتبقي: 0)</div>
+                `;
+            } else {
+                box.className = 'history-alert is-partial';
+                box.innerHTML = `
+                    <div>⚠️ تكميل طلب ناقص — مسجل سابقاً في: <strong>${allSlipsLabel}</strong></div>
+                    <div>الزبون: ${info.lastCustomer || '-'} &nbsp;|&nbsp; المحمّل سابقاً: ${info.totalLoadedAll} من ${info.totalPiecesKnown} &nbsp;|&nbsp; المتبقي: <strong>${info.remaining}</strong></div>
+                    <div class="history-actions">
+                        <button type="button" class="btn-autofill" onclick="autofillRemainingOrder()">تعبئة بيانات التكميل والمتبقي (${info.remaining})</button>
+                    </div>
+                `;
+            }
+
+            validatePieces(false);
+        }
+
+        function autofillRemainingOrder() {
+            if (!lastCheckedHistory || !lastCheckedHistory.found) return;
+            if (lastCheckedHistory.lastCustomer) {
+                document.getElementById('inCust').value = lastCheckedHistory.lastCustomer;
+            }
+            if (lastCheckedHistory.totalPiecesKnown > 0) {
+                document.getElementById('inTotal').value = lastCheckedHistory.totalPiecesKnown;
+                document.getElementById('inLoaded').value = lastCheckedHistory.remaining > 0 ? lastCheckedHistory.remaining : 1;
+                validatePieces(false);
+            }
+            document.getElementById('inLoaded').focus();
+        }
+
+        // ==========================================
+        // محرك الحفظ التلقائي واليدوي
+        // ==========================================
+        function scheduleAutoSave(immediate = false) {
+            if (currentOrderId === null && currentItems.length === 0) return;
+
+            clearTimeout(autoSaveTimer);
+            setSyncStatus('saving', 'جاري حفظ آخر تعديل...');
+
+            if (immediate) {
+                performAutoSave();
+            } else {
+                autoSaveTimer = setTimeout(performAutoSave, 550);
+            }
+        }
+
+        async function manualSaveOrder() {
+            if (currentItems.length === 0) {
+                alert('يرجى إضافة طلب واحد على الأقل قبل الحفظ.');
+                return;
+            }
+            await performAutoSave();
+        }
+
+        async function performAutoSave() {
+            if (isSavingNow) {
+                hasPendingSave = true;
+                return;
+            }
+            if (currentOrderId === null && currentItems.length === 0) return;
+
+            isSavingNow = true;
+            hasPendingSave = false;
+            setSyncStatus('saving', 'جاري الحفظ في السيرفر...');
+
+            try {
+                let sumLod = 0, sumRem = 0;
+                currentItems.forEach(i => {
+                    const m = getItemMetrics(i);
+                    sumLod += m.lod;
+                    sumRem += m.rem;
+                });
+
+                const basePayload = {
+                    order_date: currentDate,
+                    order_time: currentTime,
+                    department: getDeptValue(),
+                    car_number: document.getElementById('carNumber').value.trim() || '-',
+                    driver_name: document.getElementById('driverName').value.trim() || '-',
+                    items: currentItems,
+                    total_orders: currentItems.length,
+                    total_loaded: sumLod,
+                    total_remaining: sumRem
+                };
+
+                if (currentOrderId === null) {
+                    const seqRes = await fetch(`${SUPABASE_REST_URL}/loading_orders?select=order_seq&order=order_seq.desc&limit=1`, {
+                        headers: getHeaders()
+                    });
+                    if (seqRes.ok) {
+                        const seqData = await seqRes.json();
+                        currentSeq = (seqData.length > 0 && seqData[0].order_seq) ? (parseInt(seqData[0].order_seq) + 1) : 1;
+                        document.getElementById('seqDisplay').textContent = currentSeq;
+                    }
+
+                    const res = await fetch(`${SUPABASE_REST_URL}/loading_orders`, {
+                        method: 'POST',
+                        headers: getHeaders({ 'Prefer': 'return=representation' }),
+                        body: JSON.stringify({ ...basePayload, order_seq: currentSeq })
+                    });
+                    if (!res.ok) throw new Error(await res.text());
+                    const created = await res.json();
+                    if (created && created[0]) {
+                        currentOrderId = created[0].id;
+                        currentSeq = created[0].order_seq;
+                        document.getElementById('seqDisplay').textContent = currentSeq;
+                    }
+                    document.getElementById('editModeNote').textContent = `سند تحميل رقم ${currentSeq} محفوظ بالسيرفر — أي تعديل يُحدّث تلقائياً`;
+                    setSyncStatus('saved', `تم الحفظ بنجاح (سند رقم ${currentSeq}) ✓`);
+                    showSaveToast(`تم الحفظ بنجاح ✓ (سند تحميل رقم ${currentSeq})`);
+                } else {
+                    const res = await fetch(`${SUPABASE_REST_URL}/loading_orders?id=eq.${currentOrderId}`, {
+                        method: 'PATCH',
+                        headers: getHeaders({ 'Prefer': 'return=minimal' }),
+                        body: JSON.stringify(basePayload)
+                    });
+                    if (!res.ok) throw new Error(await res.text());
+                    setSyncStatus('saved', `تم الحفظ بنجاح (تحديث سند رقم ${currentSeq}) ✓`);
+                    showSaveToast(`تم الحفظ بنجاح ✓ (تحديث سند رقم ${currentSeq})`);
+                }
+
+                loadArchive(false);
+            } catch (err) {
+                console.error(err);
+                setSyncStatus('error', 'فشل الحفظ - تحقق من الإنترنت');
+                showSaveToast('فشل الحفظ في السيرفر!', true);
+            } finally {
+                isSavingNow = false;
+                if (hasPendingSave) {
+                    performAutoSave();
+                }
+            }
+        }
+
+        // جلب الإعدادات
+        async function fetchSettings() {
+            try {
+                const res = await fetch(`${SUPABASE_REST_URL}/app_settings?id=eq.1&limit=1`, {
+                    headers: getHeaders()
+                });
+                if (!res.ok) return;
+                const data = await res.json();
+                if (data.length > 0) {
+                    const s = data[0];
+                    const name = s.company_name || 'شركة عباس للزجاج';
+                    document.getElementById('setCompName').value = name;
+                    document.getElementById('topCompanyName').textContent = name;
+                    document.getElementById('setCompAddr').value = s.company_address || 'ريف دمشق - الباردة';
+                    document.getElementById('setCompPhone').value = s.company_phone || '4079';
+                    if (s.company_logo) {
+                        currentLogoBase64 = s.company_logo;
+                        const img = document.getElementById('setLogoPreview');
+                        img.src = currentLogoBase64;
+                        img.style.display = 'block';
+                    }
+                }
+            } catch (e) { console.error(e); }
+        }
+
+        async function saveSettingsToServer() {
+            const name = document.getElementById('setCompName').value.trim() || 'شركة عباس للزجاج';
+            const payload = {
+                id: 1,
+                company_name: name,
+                company_address: document.getElementById('setCompAddr').value.trim(),
+                company_phone: document.getElementById('setCompPhone').value.trim(),
+                company_logo: currentLogoBase64,
+                updated_at: new Date().toISOString()
+            };
+            try {
+                setSyncStatus('saving', 'جاري حفظ الإعدادات...');
+                const res = await fetch(`${SUPABASE_REST_URL}/app_settings`, {
+                    method: 'POST',
+                    headers: getHeaders({ 'Prefer': 'resolution=merge-duplicates' }),
+                    body: JSON.stringify(payload)
+                });
+                if (!res.ok) throw new Error('فشل');
+                document.getElementById('topCompanyName').textContent = name;
+                setSyncStatus('saved', 'تم حفظ الإعدادات بنجاح ✓');
+                showSaveToast('تم الحفظ بنجاح ✓');
+            } catch (err) {
+                setSyncStatus('error', 'فشل حفظ الإعدادات');
+                showSaveToast('فشل حفظ الإعدادات!', true);
+            }
+        }
+
+        document.getElementById('setLogoInput').addEventListener('change', function(e) {
+            const file = e.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = function(ev) {
+                currentLogoBase64 = ev.target.result;
+                const img = document.getElementById('setLogoPreview');
+                img.src = currentLogoBase64;
+                img.style.display = 'block';
+            };
+            reader.readAsDataURL(file);
+        });
+
+        function switchTab(name) {
+            document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+            document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+            document.getElementById(`panel-${name}`).classList.add('active');
+            document.getElementById(`tab-${name}`).classList.add('active');
+            if (name === 'archive') loadArchive(true);
+            if (name === 'report') refreshDailyReport();
+        }
+
+        function toggleDeptManual() {
+            const sel = document.getElementById('departmentSelect');
+            const man = document.getElementById('departmentManual');
+            man.style.display = sel.value === 'other' ? 'block' : 'none';
+            if (sel.value === 'other') man.focus();
+        }
+
+        function getDeptValue() {
+            const sel = document.getElementById('departmentSelect');
+            return sel.value === 'other' ? (document.getElementById('departmentManual').value.trim() || 'غير محدد') : sel.value;
+        }
+
+        function setDeptValue(val) {
+            const sel = document.getElementById('departmentSelect');
+            const man = document.getElementById('departmentManual');
+            const options = Array.from(sel.options).map(o => o.value);
+            if (options.includes(val)) {
+                sel.value = val;
+                man.style.display = 'none';
+                man.value = '';
+            } else {
+                sel.value = 'other';
+                man.style.display = 'block';
+                man.value = val || '';
+            }
+        }
+
+        function validatePieces(isTotalChanged) {
+            const totalEl = document.getElementById('inTotal');
+            const loadedEl = document.getElementById('inLoaded');
+            const errEl = document.getElementById('piecesErr');
+            const tagEl = document.getElementById('liveStatusTag');
+
+            const tot = parseInt(totalEl.value);
+            let lod = parseInt(loadedEl.value);
+            const prevLod = (lastCheckedHistory && lastCheckedHistory.found) ? lastCheckedHistory.totalLoadedAll : 0;
+            const maxAllowed = !isNaN(tot) ? Math.max(0, tot - prevLod) : 0;
+
+            if (isTotalChanged && !isNaN(tot) && tot > 0) {
+                loadedEl.max = maxAllowed > 0 ? maxAllowed : tot;
+                if (loadedEl.value === '' || lod > loadedEl.max) {
+                    loadedEl.value = loadedEl.max;
+                    lod = parseInt(loadedEl.value);
+                }
+            }
+
+            if (!isNaN(tot) && !isNaN(lod) && tot > 0 && lod > 0) {
+                if (prevLod > 0 && lod > maxAllowed) {
+                    loadedEl.classList.add('err-input');
+                    errEl.textContent = maxAllowed === 0
+                        ? `خطأ: هذا الطلب محمّل بالكامل سابقاً (${prevLod} من ${tot}).`
+                        : `خطأ: تم تحميل (${prevLod}) قطعة سابقاً، المتبقي الفعلي للتحميل الآن هو (${maxAllowed}) فقط.`;
+                    errEl.style.display = 'block';
+                    tagEl.style.display = 'none';
+                } else if (lod > tot) {
+                    loadedEl.classList.add('err-input');
+                    errEl.textContent = 'خطأ: لا يمكن أن يكون العدد المحمّل أكبر من العدد الكلي للطلب.';
+                    errEl.style.display = 'block';
+                    tagEl.style.display = 'none';
+                } else {
+                    loadedEl.classList.remove('err-input');
+                    errEl.style.display = 'none';
+                    const rem = Math.max(0, tot - prevLod - lod);
+                    tagEl.style.display = 'inline-block';
+                    tagEl.className = rem === 0 ? 'st-tag st-ok' : 'st-tag st-bad';
+                    const suffix = prevLod > 0 ? ' (تكميل)' : '';
+                    tagEl.textContent = (rem === 0 ? 'كامل' : `ناقص ${rem}`) + suffix;
+                }
+            } else {
+                loadedEl.classList.remove('err-input');
+                errEl.style.display = 'none';
+                tagEl.style.display = 'none';
+            }
+        }
+
+        function addItem() {
+            const cust = document.getElementById('inCust').value.trim();
+            const num = document.getElementById('inNum').value.trim();
+            const tot = parseInt(document.getElementById('inTotal').value);
+            const lod = parseInt(document.getElementById('inLoaded').value);
+
+            if (!num || !cust) {
+                alert('يرجى إدخال رقم الطلب واسم الزبون.');
+                return;
+            }
+            if (isNaN(tot) || tot < 1 || isNaN(lod) || lod < 1) {
+                alert('يرجى إدخال العدد الكلي والعدد المحمّل بشكل صحيح.');
+                return;
+            }
+            if (lod > tot) {
+                alert(`لا يمكن تحميل (${lod}) قطعة لأن العدد الكلي للطلب هو (${tot}) فقط.`);
+                document.getElementById('inLoaded').focus();
+                return;
+            }
+
+            const hist = getOrderHistoryData(num);
+            let prevLoaded = 0;
+            let refSeqs = [];
+
+            if (hist && hist.found) {
+                const maxAllowed = Math.max(0, tot - hist.totalLoadedAll);
+                if (lod > maxAllowed) {
+                    alert(
+                        maxAllowed === 0
+                            ? `هذا الطلب محمّل بالكامل مسبقاً (${hist.totalLoadedAll} من ${tot}).`
+                            : `لا يمكن تحميل (${lod}) قطعة — تم تحميل (${hist.totalLoadedAll}) سابقاً والمتبقي هو (${maxAllowed}) فقط.`
+                    );
+                    document.getElementById('inLoaded').focus();
+                    return;
+                }
+                prevLoaded = hist.totalLoadedAll;
+                refSeqs = hist.refSeqs;
+            }
+
+            const newItem = { num, cust, totalPieces: tot, loadedPieces: lod };
+            if (prevLoaded > 0 || refSeqs.length > 0) {
+                newItem.prevLoaded = prevLoaded;
+                newItem.refSeqs = refSeqs;
+            }
+
+            currentItems.push(newItem);
+            renderItemsTable();
+
+            document.getElementById('inCust').value = '';
+            document.getElementById('inNum').value = '';
+            document.getElementById('inTotal').value = '';
+            document.getElementById('inLoaded').value = '';
+            document.getElementById('piecesErr').style.display = 'none';
+            document.getElementById('liveStatusTag').style.display = 'none';
+            document.getElementById('orderHistoryBox').className = 'history-alert';
+            document.getElementById('orderHistoryBox').innerHTML = '';
+            document.getElementById('inLoaded').classList.remove('err-input');
+            lastCheckedHistory = null;
+            document.getElementById('inNum').focus();
+
+            scheduleAutoSave(true);
+        }
+
+        // تعديل العدد المحمّل بزائد وناقص مع منع تجاوز الحد الكلي المتبقي أو النزول تحت 1
+        function adjustLoaded(idx, delta) {
+            const item = currentItems[idx];
+            if (!item) return;
+
+            const { lod, maxAllowed } = getItemMetrics(item);
+            const nextLod = lod + delta;
+
+            if (nextLod > maxAllowed || nextLod < 1) return;
+
+            item.loadedPieces = nextLod;
+            renderItemsTable();
+            if (document.getElementById('inNum').value.trim()) {
+                checkOrderHistory();
+            }
+            scheduleAutoSave(false);
+        }
+
+        function removeItem(idx) {
+            currentItems.splice(idx, 1);
+            renderItemsTable();
+            scheduleAutoSave(true);
+        }
+
+        function renderItemsTable() {
+            const tbody = document.getElementById('itemsTableBody');
+            let sumLod = 0, sumRem = 0;
+
+            if (currentItems.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="8" style="padding: 20px; color: var(--muted);">لم يتم إدراج أي طلبات بعد.</td></tr>';
+            } else {
+                tbody.innerHTML = currentItems.map((it, i) => {
+                    const { tot, lod, maxAllowed, rem } = getItemMetrics(it);
+                    sumLod += lod;
+                    sumRem += rem;
+                    const st = rem === 0
+                        ? '<span class="st-tag st-ok">كامل</span>'
+                        : `<span class="st-tag st-bad">ناقص ${rem}</span>`;
+                    const refBadge = buildRefBadgeHtml(it);
+                    return `
+                        <tr class="${rem > 0 ? 'row-short' : ''}">
+                            <td style="font-weight:900; color:var(--navy);">${i + 1}</td>
+                            <td>${it.num}</td>
+                            <td>
+                                <div>${it.cust}</div>
+                                ${refBadge}
+                            </td>
+                            <td>${tot}</td>
+                            <td>
+                                <div class="qty-stepper">
+                                    <button type="button" class="qty-btn plus" onclick="adjustLoaded(${i}, 1)" ${lod >= maxAllowed ? 'disabled' : ''}>+</button>
+                                    <span class="qty-val" style="color:${rem === 0 ? 'var(--ok)' : 'var(--danger)'};">${lod}</span>
+                                    <button type="button" class="qty-btn minus" onclick="adjustLoaded(${i}, -1)" ${lod <= 1 ? 'disabled' : ''}>−</button>
+                                </div>
+                            </td>
+                            <td style="font-weight:900; color:${rem === 0 ? 'var(--muted)' : 'var(--danger)'};">${rem}</td>
+                            <td>${st}</td>
+                            <td><button class="btn btn-danger-sm" onclick="removeItem(${i})">حذف</button></td>
+                        </tr>
+                    `;
+                }).join('');
+            }
+
+            document.getElementById('sumOrders').textContent = currentItems.length;
+            document.getElementById('sumLoaded').textContent = sumLod;
+            document.getElementById('sumRem').textContent = sumRem;
+        }
+
+        async function startNewOrder() {
+            currentOrderId = null;
+            currentItems = [];
+            lastCheckedHistory = null;
+            document.getElementById('carNumber').value = '';
+            document.getElementById('driverName').value = '';
+            document.getElementById('departmentSelect').value = 'المعمل';
+            document.getElementById('departmentManual').style.display = 'none';
+            document.getElementById('departmentManual').value = '';
+            document.getElementById('inCust').value = '';
+            document.getElementById('inNum').value = '';
+            document.getElementById('inTotal').value = '';
+            document.getElementById('inLoaded').value = '';
+            document.getElementById('orderHistoryBox').className = 'history-alert';
+            document.getElementById('orderHistoryBox').innerHTML = '';
+            document.getElementById('editModeNote').textContent = 'الحفظ تلقائي في السيرفر عند أي إضافة أو تعديل';
+
+            renderItemsTable();
+            updateDateTime();
+            await Promise.all([fetchNextSequence(), loadArchive(false)]);
+            switchTab('order');
+        }
+
+        // ==========================================
+        // تقرير الإنتاج اليومي (كل السندات المحمّلة باليوم)
+        // ==========================================
+        function setReportToday() {
+            document.getElementById('reportDateInput').value = getTodayIso();
+            renderDailyReport();
+        }
+
+        function shiftReportDate(days) {
+            const input = document.getElementById('reportDateInput');
+            const base = input.value ? new Date(input.value + 'T12:00:00') : new Date();
+            base.setDate(base.getDate() + days);
+            const yyyy = base.getFullYear();
+            const mm = String(base.getMonth() + 1).padStart(2, '0');
+            const dd = String(base.getDate()).padStart(2, '0');
+            input.value = `${yyyy}-${mm}-${dd}`;
+            renderDailyReport();
+        }
+
+        function syncReportDeptOptions(dayOrders) {
+            const sel = document.getElementById('reportDeptFilter');
+            const prev = sel.value || 'all';
+            const fixedDepts = ['المعمل', 'قسم الدبل', 'قسم الرسم', 'قسم السيكوريت', 'المستودع'];
+            const dynamicDepts = dayOrders.map(o => (o.department || '').trim()).filter(Boolean);
+            const allDepts = [...new Set([...fixedDepts, ...dynamicDepts])];
+
+            sel.innerHTML = '<option value="all">جميع الأقسام</option>' +
+                allDepts.map(d => `<option value="${d}">${d}</option>`).join('');
+            sel.value = allDepts.includes(prev) ? prev : 'all';
+        }
+
+        async function refreshDailyReport() {
+            const input = document.getElementById('reportDateInput');
+            if (!input.value) input.value = getTodayIso();
+            document.getElementById('dailyReportList').innerHTML =
+                '<div style="padding:20px; text-align:center; color:var(--muted); font-weight:800; border:1px solid var(--line);">جاري تحديث تقرير اليوم من السيرفر...</div>';
+            await loadArchive(false);
+            renderDailyReport();
+        }
+
+        function renderDailyReport() {
+            const input = document.getElementById('reportDateInput');
+            if (!input.value) input.value = getTodayIso();
+
+            const targetDate = normalizeDateKey(input.value);
+            const dayOrdersAll = archiveCache
+                .filter(o => normalizeDateKey(o.order_date) === targetDate)
+                .sort((a, b) => (parseInt(a.order_seq) || 0) - (parseInt(b.order_seq) || 0));
+
+            syncReportDeptOptions(dayOrdersAll);
+
+            const selectedDept = document.getElementById('reportDeptFilter').value;
+            const filteredOrders = selectedDept === 'all'
+                ? dayOrdersAll
+                : dayOrdersAll.filter(o => (o.department || '') === selectedDept);
+
+            document.getElementById('repPrintComp').textContent = document.getElementById('setCompName').value || 'شركة عباس للزجاج';
+            document.getElementById('repPrintDate').textContent = targetDate;
+            document.getElementById('repPrintDept').textContent = selectedDept === 'all' ? 'جميع الأقسام' : selectedDept;
+
+            let totalOrdersCount = 0;
+            let totalLoadedSum = 0;
+            let totalRemSum = 0;
+            const deptTotals = {};
+
+            dayOrdersAll.forEach(o => {
+                const dept = o.department || 'غير محدد';
+                let slipLod = 0;
+                (o.items || []).forEach(it => {
+                    slipLod += getItemMetrics(it).lod;
+                });
+                deptTotals[dept] = (deptTotals[dept] || 0) + slipLod;
+            });
+
+            const deptSummaryEl = document.getElementById('repDeptSummary');
+            const deptEntries = Object.entries(deptTotals);
+            deptSummaryEl.innerHTML = deptEntries.length > 0
+                ? deptEntries.map(([d, qty]) => `<div class="rep-dept-chip">${d}: <span>${qty} قطعة</span></div>`).join('')
+                : '';
+
+            const listEl = document.getElementById('dailyReportList');
+            if (filteredOrders.length === 0) {
+                document.getElementById('repSlipsCount').textContent = '0';
+                document.getElementById('repOrdersCount').textContent = '0';
+                document.getElementById('repLoadedSum').textContent = '0';
+                document.getElementById('repRemSum').textContent = '0';
+                listEl.innerHTML = `<div style="padding:26px; text-align:center; color:var(--muted); font-weight:800; border:1px solid var(--line); background:#fafbfd;">لا توجد سندات تحميل مسجلة بتاريخ ${targetDate}${selectedDept !== 'all' ? ` في (${selectedDept})` : ''}.</div>`;
+                return;
+            }
+
+            listEl.innerHTML = filteredOrders.map(o => {
+                const items = o.items || [];
+                let slipLod = 0;
+                let slipRem = 0;
+
+                const rowsHtml = items.length === 0
+                    ? '<tr><td colspan="6" style="padding:10px; color:var(--muted);">لا توجد بنود</td></tr>'
+                    : items.map((it, idx) => {
+                        const { tot, lod, rem } = getItemMetrics(it);
+                        slipLod += lod;
+                        slipRem += rem;
+                        const st = rem === 0
+                            ? '<span class="st-tag st-ok">كامل</span>'
+                            : `<span class="st-tag st-bad">ناقص ${rem}</span>`;
+                        const refBadge = buildRefBadgeHtml(it);
+                        return `
+                            <tr class="${rem > 0 ? 'row-short' : ''}">
+                                <td style="font-weight:900; color:var(--navy);">${idx + 1}</td>
+                                <td>${it.num}</td>
+                                <td>
+                                    <div>${it.cust}</div>
+                                    ${refBadge}
+                                </td>
+                                <td>${tot}</td>
+                                <td style="font-weight:900; color:${rem === 0 ? 'var(--ok)' : 'var(--danger)'};">${lod}</td>
+                                <td>${st}</td>
+                            </tr>
+                        `;
+                    }).join('');
+
+                totalOrdersCount += items.length;
+                totalLoadedSum += slipLod;
+                totalRemSum += slipRem;
+
+                return `
+                    <div class="rep-slip-card">
+                        <div class="rep-slip-head">
+                            <div class="rep-slip-meta">
+                                <span class="rep-slip-seq">سند #${o.order_seq}</span>
+                                <span style="color:var(--gold);">${o.order_time || ''}</span>
+                                <span>القسم: ${o.department || '-'}</span>
+                                <span>السائق: ${o.driver_name || '-'}</span>
+                                <span>السيارة: ${o.car_number || '-'}</span>
+                            </div>
+                            <div class="no-print" style="display:flex; gap:5px;">
+                                <button class="btn btn-navy btn-sm" onclick="viewArchived(${o.id})">عرض</button>
+                                <button class="btn btn-gold btn-sm" onclick="editArchived(${o.id})">تعديل</button>
+                            </div>
+                        </div>
+                        <div style="overflow-x:auto;">
+                            <table class="corp-table" style="min-width:440px;">
+                                <thead>
+                                    <tr>
+                                        <th style="width:7%;">م</th>
+                                        <th style="width:16%;">رقم الطلب</th>
+                                        <th>اسم الزبون / البيان</th>
+                                        <th style="width:11%;">الكلي</th>
+                                        <th style="width:12%;">المحمّل</th>
+                                        <th style="width:16%;">الحالة</th>
+                                    </tr>
+                                </thead>
+                                <tbody>${rowsHtml}</tbody>
+                            </table>
+                        </div>
+                        <div class="rep-slip-foot">
+                            <span>عدد الطلبات بالسند: ${items.length}</span>
+                            <span style="color:var(--ok);">المحمّل بالسند: ${slipLod}</span>
+                            <span style="color:${slipRem === 0 ? 'var(--muted)' : 'var(--danger)'};">المتبقي: ${slipRem}</span>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+
+            document.getElementById('repSlipsCount').textContent = filteredOrders.length;
+            document.getElementById('repOrdersCount').textContent = totalOrdersCount;
+            document.getElementById('repLoadedSum').textContent = totalLoadedSum;
+            document.getElementById('repRemSum').textContent = totalRemSum;
+        }
+
+        function printDailyReport() {
+            document.body.classList.add('printing-report');
+            window.print();
+            setTimeout(() => {
+                document.body.classList.remove('printing-report');
+            }, 400);
+        }
+
+        // ==========================================
+        // المعاينة الرسمية
+        // ==========================================
+        function populatePreview(orderObj) {
+            document.getElementById('pvCompName').textContent = document.getElementById('setCompName').value || 'شركة عباس للزجاج';
+            document.getElementById('pvCompAddr').textContent = document.getElementById('setCompAddr').value || '---';
+            document.getElementById('pvCompPhone').textContent = document.getElementById('setCompPhone').value || '---';
+
+            const logoEl = document.getElementById('pvLogo');
+            if (currentLogoBase64) {
+                logoEl.src = currentLogoBase64;
+                logoEl.style.display = 'block';
+            } else {
+                logoEl.style.display = 'none';
+            }
+
+            document.getElementById('pvSeq').textContent = orderObj.order_seq;
+            document.getElementById('pvDate').textContent = orderObj.order_date;
+            document.getElementById('pvTime').textContent = orderObj.order_time || '';
+            document.getElementById('pvDept').textContent = orderObj.department || '---';
+            document.getElementById('pvCar').textContent = orderObj.car_number || '---';
+            document.getElementById('pvDriver').textContent = orderObj.driver_name || '---';
+
+            const tbody = document.getElementById('pvTableBody');
+            const items = orderObj.items || [];
+            let sumReq = 0, sumLod = 0, sumRem = 0;
+
+            if (items.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="7" style="padding:18px; color:var(--muted);">لا توجد طلبات مدرجة</td></tr>';
+            } else {
+                tbody.innerHTML = items.map((it, i) => {
+                    const { tot, lod, prevLod, rem } = getItemMetrics(it);
+                    const reqHere = Math.max(0, tot - prevLod);
+                    sumReq += reqHere;
+                    sumLod += lod;
+                    sumRem += rem;
+                    const st = rem === 0
+                        ? '<span class="st-tag st-ok">كامل</span>'
+                        : `<span class="st-tag st-bad">ناقص ${rem}</span>`;
+                    const refBadge = buildRefBadgeHtml(it);
+                    return `
+                        <tr class="${rem > 0 ? 'tr-short' : ''}">
+                            <td style="font-weight:900; color:var(--navy);">${i + 1}</td>
+                            <td>${it.num}</td>
+                            <td>
+                                <div>${it.cust}</div>
+                                ${refBadge}
+                            </td>
+                            <td>${tot}</td>
+                            <td style="font-weight:900; color:${rem === 0 ? 'var(--ok)' : 'var(--danger)'};">${lod}</td>
+                            <td style="font-weight:900; color:${rem === 0 ? 'var(--muted)' : 'var(--danger)'};">${rem}</td>
+                            <td>${st}</td>
+                        </tr>
+                    `;
+                }).join('');
+            }
+
+            document.getElementById('pvSumOrders').textContent = items.length;
+            document.getElementById('pvSumTotal').textContent = sumReq;
+            document.getElementById('pvSumLoaded').textContent = sumLod;
+            document.getElementById('pvSumRem').textContent = sumRem;
+
+            const remTd = document.getElementById('pvRemTd');
+            remTd.style.background = sumRem === 0 ? 'var(--ok-bg)' : 'var(--danger-bg)';
+            document.getElementById('pvSumRem').style.color = sumRem === 0 ? 'var(--ok)' : 'var(--danger)';
+
+            document.getElementById('previewModal').classList.add('open');
+        }
+
+        function openPreviewCurrent() {
+            if (currentOrderId === null && currentItems.length > 0) {
+                scheduleAutoSave(true);
+            }
+            populatePreview({
+                order_seq: currentSeq,
+                order_date: currentDate,
+                order_time: currentTime,
+                department: getDeptValue(),
+                car_number: document.getElementById('carNumber').value.trim() || '---',
+                driver_name: document.getElementById('driverName').value.trim() || '---',
+                items: currentItems
+            });
+        }
+
+        function closePreview() {
+            document.getElementById('previewModal').classList.remove('open');
+        }
+
+        function screenshotMode() {
+            const bar = document.getElementById('pvBar');
+            bar.style.display = 'none';
+            setTimeout(() => { bar.style.display = 'flex'; }, 4000);
+        }
+
+        // ==========================================
+        // الأرشيف السحابي
+        // ==========================================
+        async function loadArchive(showLoadingUi = true) {
+            const tbody = document.getElementById('archiveTableBody');
+            if (showLoadingUi) {
+                tbody.innerHTML = '<tr><td colspan="5" style="padding:20px; color:var(--muted);">جاري تحميل السجل من السيرفر...</td></tr>';
+            }
+            try {
+                const res = await fetch(`${SUPABASE_REST_URL}/loading_orders?select=*&order=order_seq.desc`, {
+                    headers: getHeaders()
+                });
+                if (!res.ok) throw new Error('HTTP ' + res.status);
+                archiveCache = await res.json();
+                renderArchive();
+                if (document.getElementById('panel-report').classList.contains('active')) {
+                    renderDailyReport();
+                }
+            } catch (err) {
+                if (showLoadingUi) {
+                    tbody.innerHTML = '<tr><td colspan="5" style="padding:20px; color:var(--danger);">تعذر تحميل الأرشيف من السيرفر.</td></tr>';
+                }
+            }
+        }
+
+        function setArchFilter(type, btn) {
+            archFilter = type;
+            document.querySelectorAll('.f-tab').forEach(b => b.classList.remove('active'));
+            btn.classList.add('active');
+            renderArchive();
+        }
+
+        // البحث عن السندات اللاحقة التي كمّلت نقص هذا السند
+        function getCompletionSlipsFor(order) {
+            const completedBy = new Set();
+            const shortNums = new Set();
+            (order.items || []).forEach(it => {
+                const { rem } = getItemMetrics(it);
+                if (rem > 0 && it.num) shortNums.add(it.num.trim().toLowerCase());
+            });
+            if (shortNums.size === 0) return [];
+
+            archiveCache.forEach(other => {
+                if (other.id === order.id) return;
+                (other.items || []).forEach(it => {
+                    const hasRef = Array.isArray(it.refSeqs) && it.refSeqs.includes(order.order_seq);
+                    const sameOrderLater = other.order_seq > order.order_seq && shortNums.has((it.num || '').trim().toLowerCase());
+                    if (hasRef || sameOrderLater) {
+                        completedBy.add(other.order_seq);
+                    }
+                });
+            });
+            return [...completedBy].sort((a, b) => a - b);
+        }
+
+        function renderArchive() {
+            const tbody = document.getElementById('archiveTableBody');
+            const q = document.getElementById('archSearch').value.trim().toLowerCase();
+
+            const list = archiveCache.filter(o => {
+                const rem = parseInt(o.total_remaining) || 0;
+                if (archFilter === 'partial' && rem === 0) return false;
+                if (archFilter === 'complete' && rem > 0) return false;
+                if (!q) return true;
+                const inItems = (o.items || []).some(it =>
+                    (it.cust || '').toLowerCase().includes(q) || (it.num || '').toLowerCase().includes(q)
+                );
+                return String(o.order_seq).includes(q)
+                    || (o.driver_name || '').toLowerCase().includes(q)
+                    || (o.car_number || '').toLowerCase().includes(q)
+                    || (o.department || '').toLowerCase().includes(q)
+                    || inItems;
+            });
+
+            if (list.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="5" style="padding:20px; color:var(--muted);">لا توجد سندات مطابقة.</td></tr>';
+                return;
+            }
+
+            tbody.innerHTML = list.map(o => {
+                const rem = parseInt(o.total_remaining) || 0;
+                const st = rem === 0
+                    ? '<span class="st-tag st-ok">كامل</span>'
+                    : `<span class="st-tag st-bad">ناقص ${rem}</span>`;
+
+                const compSlips = rem > 0 ? getCompletionSlipsFor(o) : [];
+                const compNote = compSlips.length > 0
+                    ? `<span class="arch-comp-note">تكميل بسند #${compSlips.join('، #')}</span>`
+                    : '';
+
+                const refsInThis = [...new Set(
+                    (o.items || []).flatMap(it => Array.isArray(it.refSeqs) ? it.refSeqs : [])
+                )].sort((a, b) => a - b);
+                const refFromNote = refsInThis.length > 0
+                    ? `<span class="arch-comp-note">يحوي تكميل سند #${refsInThis.join('، #')}</span>`
+                    : '';
+
+                return `
+                    <tr class="${rem > 0 ? 'row-short' : ''}">
+                        <td style="font-weight:900; color:var(--navy);">#${o.order_seq}</td>
+                        <td>
+                            <div>${o.order_date}</div>
+                            <div style="font-size:11px; color:var(--gold);">${o.order_time || ''}</div>
+                        </td>
+                        <td>
+                            <div>${o.driver_name || '-'}</div>
+                            <div style="font-size:11px; color:var(--muted);">${o.car_number || '-'} (${o.department || '-'})</div>
+                        </td>
+                        <td>
+                            ${st}
+                            ${compNote}
+                            ${refFromNote}
+                        </td>
+                        <td>
+                            <button class="btn btn-navy btn-sm" onclick="viewArchived(${o.id})">عرض</button>
+                            <button class="btn btn-gold btn-sm" onclick="editArchived(${o.id})">تعديل</button>
+                            <button class="btn btn-danger-sm" onclick="deleteArchived(${o.id}, ${o.order_seq})">حذف</button>
+                        </td>
+                    </tr>
+                `;
+            }).join('');
+        }
+
+        function viewArchived(id) {
+            const ord = archiveCache.find(o => o.id === id);
+            if (ord) populatePreview(ord);
+        }
+
+        function editArchived(id) {
+            const ord = archiveCache.find(o => o.id === id);
+            if (!ord) return;
+
+            currentOrderId = ord.id;
+            currentSeq = ord.order_seq;
+            currentDate = ord.order_date;
+            currentTime = ord.order_time || '';
+            currentItems = JSON.parse(JSON.stringify(ord.items || []));
+
+            document.getElementById('seqDisplay').textContent = currentSeq;
+            document.getElementById('dateDisplay').textContent = currentDate;
+            document.getElementById('timeDisplay').textContent = currentTime;
+            document.getElementById('carNumber').value = (ord.car_number && ord.car_number !== '-') ? ord.car_number : '';
+            document.getElementById('driverName').value = (ord.driver_name && ord.driver_name !== '-') ? ord.driver_name : '';
+            setDeptValue(ord.department || 'المعمل');
+
+            document.getElementById('orderHistoryBox').className = 'history-alert';
+            document.getElementById('orderHistoryBox').innerHTML = '';
+            document.getElementById('editModeNote').textContent = `جاري تعديل سند تحميل رقم ${currentSeq} — أي تعديل يُحفظ تلقائياً في السيرفر`;
+            setSyncStatus('saved', `تم فتح سند تحميل رقم ${currentSeq} للتعديل`);
+
+            renderItemsTable();
+            switchTab('order');
+        }
+
+        async function deleteArchived(id, seq) {
+            if (!confirm(`هل أنت متأكد من حذف سند تحميل رقم ${seq} نهائياً من السيرفر؟`)) return;
+            try {
+                const res = await fetch(`${SUPABASE_REST_URL}/loading_orders?id=eq.${id}`, {
+                    method: 'DELETE',
+                    headers: getHeaders()
+                });
+                if (!res.ok) throw new Error('فشل الحذف');
+                showSaveToast(`تم حذف سند رقم ${seq}`);
+                if (currentOrderId === id) {
+                    await startNewOrder();
+                } else {
+                    await fetchNextSequence();
+                }
+                loadArchive(true);
+            } catch (err) {
+                alert('تعذر حذف السند من السيرفر.');
+            }
+        }
+
+        window.onload = async function() {
+            updateDateTime();
+            document.getElementById('reportDateInput').value = getTodayIso();
+            await Promise.all([fetchNextSequence(), fetchSettings(), loadArchive(false)]);
+        };
+    </script>
+</body>
+</html>
