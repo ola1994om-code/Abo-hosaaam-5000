@@ -525,12 +525,12 @@
         .tot-cell small { display: block; font-size: 11px; font-weight: 800; color: var(--muted); }
         .tot-cell strong { font-size: 17px; font-weight: 900; color: var(--navy); }
 
-        /* تبويب تقرير الإنتاج اليومي (صيغة مختلفة عن السند مخصصة للمشاركة في الكروب) */
+        /* تبويب تقرير الإنتاج اليومي */
         .rep-toolbar {
             display: grid;
             grid-template-columns: 1.2fr 1fr;
             gap: 10px;
-            margin-bottom: 12px;
+            margin-bottom: 10px;
             align-items: end;
         }
         @media (max-width: 560px) {
@@ -545,48 +545,12 @@
             flex: 1;
             min-width: 0;
         }
-
-        .rep-board {
-            border: 2px solid #1e293b;
-            background: #ffffff;
-            border-radius: 4px;
-            overflow: hidden;
-        }
-        .rep-board-banner {
-            background: linear-gradient(90deg, #1e293b 0%, #0f172a 100%);
-            color: #ffffff;
-            padding: 10px 14px;
-            border-bottom: 3px solid var(--gold);
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            gap: 10px;
-            flex-wrap: wrap;
-        }
-        .rep-board-banner h3 {
-            margin: 0;
-            font-size: 16px;
-            font-weight: 900;
-            letter-spacing: 0.2px;
-        }
-        .rep-board-banner small {
-            display: block;
-            font-size: 11.5px;
-            font-weight: 700;
-            color: #fde68a;
-        }
-        .rep-board-meta {
-            text-align: left;
-            font-size: 12px;
-            font-weight: 800;
-            line-height: 1.45;
-        }
-
         .rep-kpi-grid {
             display: grid;
             grid-template-columns: repeat(4, 1fr);
+            border: 1.5px solid var(--navy);
             background: #f8fafc;
-            border-bottom: 2px solid #1e293b;
+            margin-bottom: 12px;
         }
         @media (max-width: 520px) {
             .rep-kpi-grid { grid-template-columns: repeat(2, 1fr); }
@@ -607,49 +571,79 @@
         .rep-kpi strong {
             font-size: 18px;
             font-weight: 900;
-            color: #0f172a;
+            color: var(--navy);
         }
-
-        .rep-table {
-            width: 100%;
-            border-collapse: collapse;
-            min-width: 540px;
+        .rep-dept-chips {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px;
+            margin-bottom: 12px;
         }
-        .rep-table th {
-            background: #1e293b;
-            color: #fff;
-            padding: 8px 6px;
-            font-size: 11.5px;
-            font-weight: 800;
-            text-align: center;
-            border-left: 1px solid rgba(255,255,255,0.16);
-        }
-        .rep-table th:last-child { border-left: none; }
-        .rep-table td {
-            padding: 7px 6px;
-            font-size: 12.5px;
-            font-weight: 700;
-            text-align: center;
-            border-bottom: 1px solid var(--line-soft);
-            border-left: 1px solid var(--line-soft);
-            vertical-align: middle;
-        }
-        .rep-table td:last-child { border-left: none; }
-        .rep-table tbody tr:nth-child(even) { background: #f8fafc; }
-        .rep-table tbody tr.row-short td { background: #fff5f5; }
-
-        .rep-board-footer {
+        .rep-dept-chip {
             background: #f1f5f9;
-            padding: 8px 12px;
-            border-top: 1.5px solid #1e293b;
+            border: 1px solid var(--line);
+            border-radius: 4px;
+            padding: 4px 10px;
+            font-size: 12px;
+            font-weight: 800;
+            color: var(--navy);
+        }
+        .rep-dept-chip span {
+            color: var(--ok);
+            font-weight: 900;
+        }
+        .rep-print-head {
+            display: none;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 2px solid var(--navy);
+            padding-bottom: 8px;
+            margin-bottom: 12px;
+        }
+        .rep-slip-card {
+            border: 1.5px solid var(--navy);
+            margin-bottom: 12px;
+            background: #fff;
+            page-break-inside: avoid;
+            break-inside: avoid;
+        }
+        .rep-slip-head {
+            background: #f1f5f9;
+            border-bottom: 1px solid var(--navy);
+            padding: 7px 10px;
             display: flex;
             justify-content: space-between;
             align-items: center;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+        .rep-slip-meta {
+            display: flex;
             flex-wrap: wrap;
             gap: 8px;
+            align-items: center;
+            font-size: 12.5px;
+            font-weight: 800;
+            color: var(--ink);
+        }
+        .rep-slip-seq {
+            background: var(--navy);
+            color: #fff;
+            padding: 2px 8px;
+            border-radius: 3px;
+            font-weight: 900;
+        }
+        .rep-slip-foot {
+            background: #f8fafc;
+            border-top: 1px solid var(--line);
+            padding: 5px 10px;
+            display: flex;
+            justify-content: space-between;
             font-size: 12px;
             font-weight: 800;
-            color: #0f172a;
+            color: var(--navy);
+            flex-wrap: wrap;
+            gap: 8px;
         }
 
         /* فلاتر الأرشيف */
@@ -895,6 +889,9 @@
                 box-shadow: none;
                 padding: 0;
             }
+            body.printing-report .rep-print-head {
+                display: flex !important;
+            }
             #previewModal.open { position: relative; height: auto; padding: 0; overflow: visible; }
             * { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
         }
@@ -1053,24 +1050,35 @@
             </div>
         </section>
 
-        <!-- 2. واجهة تقرير الإنتاج اليومي (مخصصة لمشاركة الكروب) -->
+        <!-- 2. واجهة تقرير الإنتاج اليومي -->
         <section id="panel-report" class="panel">
             <div class="doc-paper">
+                <div class="rep-print-head">
+                    <div>
+                        <strong id="repPrintComp" style="font-size: 17px; color: var(--navy);">شركة عباس للزجاج</strong>
+                        <div style="font-size: 12px; font-weight: 800; color: var(--muted);">تقرير الإنتاج والتحميل اليومي</div>
+                    </div>
+                    <div style="text-align: left; font-size: 12.5px; font-weight: 800;">
+                        <div>التاريخ: <span id="repPrintDate">----/--/--</span></div>
+                        <div>القسم: <span id="repPrintDept">جميع الأقسام</span></div>
+                    </div>
+                </div>
+
                 <div class="sec-label no-print">
-                    <span>تقرير الإنتاج اليومي (ملخص شامل جاهز للكروب)</span>
+                    <span>تقرير الإنتاج والتحميل حسب اليوم</span>
                     <div style="display:flex; gap:6px;">
                         <button class="btn btn-outline btn-sm" onclick="refreshDailyReport()">تحديث</button>
-                        <button class="btn btn-navy btn-sm" onclick="printDailyReport()">طباعة / PDF</button>
+                        <button class="btn btn-navy btn-sm" onclick="printDailyReport()">طباعة التقرير</button>
                     </div>
                 </div>
 
                 <div class="rep-toolbar no-print">
                     <div class="f-group">
-                        <label>تاريخ التقرير</label>
+                        <label>اختر اليوم</label>
                         <div class="rep-date-nav">
-                            <button type="button" class="btn btn-outline btn-sm" onclick="shiftReportDate(-1)">السابق</button>
+                            <button type="button" class="btn btn-outline btn-sm" onclick="shiftReportDate(-1)" title="اليوم السابق">السابق</button>
                             <input type="date" id="reportDateInput" onchange="renderDailyReport()">
-                            <button type="button" class="btn btn-outline btn-sm" onclick="shiftReportDate(1)">التالي</button>
+                            <button type="button" class="btn btn-outline btn-sm" onclick="shiftReportDate(1)" title="اليوم التالي">التالي</button>
                             <button type="button" class="btn btn-gold btn-sm" onclick="setReportToday()">اليوم</button>
                         </div>
                     </div>
@@ -1082,45 +1090,28 @@
                     </div>
                 </div>
 
-                <!-- بطاقة التقرير اليومي الموحدة (شكل مستقل عن سند التحميل) -->
-                <div class="rep-board">
-                    <div class="rep-board-banner">
-                        <div>
-                            <h3 id="repBoardComp">شركة عباس للزجاج</h3>
-                            <small>بيان إجمالي حركة التحميل والإنتاج اليومي</small>
-                        </div>
-                        <div class="rep-board-meta">
-                            <div>التاريخ: <span id="repBoardDate">----/--/--</span></div>
-                            <div>القسم: <span id="repBoardDept">جميع الأقسام</span></div>
-                        </div>
+                <div class="rep-kpi-grid">
+                    <div class="rep-kpi">
+                        <small>عدد السندات</small>
+                        <strong id="repSlipsCount">0</strong>
                     </div>
-
-                    <div class="rep-kpi-grid">
-                        <div class="rep-kpi">
-                            <small>عدد السندات الكلي</small>
-                            <strong id="repSlipsCount">0</strong>
-                        </div>
-                        <div class="rep-kpi">
-                            <small>عدد الطلبات الكلي</small>
-                            <strong id="repOrdersCount">0</strong>
-                        </div>
-                        <div class="rep-kpi">
-                            <small>إجمالي المحمّل</small>
-                            <strong id="repLoadedSum" style="color: var(--ok);">0</strong>
-                        </div>
-                        <div class="rep-kpi">
-                            <small>إجمالي المتبقي (لم يُحمّل)</small>
-                            <strong id="repRemSum" style="color: var(--danger);">0</strong>
-                        </div>
+                    <div class="rep-kpi">
+                        <small>عدد الطلبات</small>
+                        <strong id="repOrdersCount">0</strong>
                     </div>
-
-                    <div id="dailyReportBody"></div>
-
-                    <div class="rep-board-footer">
-                        <span>اعتماد البوابة / الإنتاج اليومي</span>
-                        <span id="repFooterSummary">0 سند — 0 طلب</span>
+                    <div class="rep-kpi">
+                        <small>إجمالي المحمّل</small>
+                        <strong id="repLoadedSum" style="color: var(--ok);">0</strong>
+                    </div>
+                    <div class="rep-kpi">
+                        <small>إجمالي المتبقي</small>
+                        <strong id="repRemSum" style="color: var(--danger);">0</strong>
                     </div>
                 </div>
+
+                <div id="repDeptSummary" class="rep-dept-chips"></div>
+
+                <div id="dailyReportList"></div>
             </div>
         </section>
 
@@ -1937,7 +1928,7 @@
         }
 
         // ==========================================
-        // تقرير الإنتاج اليومي (ملخص شامل لكل السندات والطلبات والشفيرية)
+        // تقرير الإنتاج اليومي (كل السندات المحمّلة باليوم)
         // ==========================================
         function setReportToday() {
             document.getElementById('reportDateInput').value = getTodayIso();
@@ -1970,8 +1961,8 @@
         async function refreshDailyReport() {
             const input = document.getElementById('reportDateInput');
             if (!input.value) input.value = getTodayIso();
-            document.getElementById('dailyReportBody').innerHTML =
-                '<div style="padding:20px; text-align:center; color:var(--muted); font-weight:800;">جاري تحديث تقرير اليوم من السيرفر...</div>';
+            document.getElementById('dailyReportList').innerHTML =
+                '<div style="padding:20px; text-align:center; color:var(--muted); font-weight:800; border:1px solid var(--line);">جاري تحديث تقرير اليوم من السيرفر...</div>';
             await loadArchive(false);
             renderDailyReport();
         }
@@ -1992,95 +1983,117 @@
                 ? dayOrdersAll
                 : dayOrdersAll.filter(o => (o.department || '') === selectedDept);
 
-            document.getElementById('repBoardComp').textContent = document.getElementById('setCompName').value || 'شركة عباس للزجاج';
-            document.getElementById('repBoardDate').textContent = targetDate;
-            document.getElementById('repBoardDept').textContent = selectedDept === 'all' ? 'جميع الأقسام' : selectedDept;
+            document.getElementById('repPrintComp').textContent = document.getElementById('setCompName').value || 'شركة عباس للزجاج';
+            document.getElementById('repPrintDate').textContent = targetDate;
+            document.getElementById('repPrintDept').textContent = selectedDept === 'all' ? 'جميع الأقسام' : selectedDept;
 
             let totalOrdersCount = 0;
             let totalLoadedSum = 0;
             let totalRemSum = 0;
-            const rows = [];
+            const deptTotals = {};
 
-            filteredOrders.forEach(o => {
+            dayOrdersAll.forEach(o => {
+                const dept = o.department || 'غير محدد';
+                let slipLod = 0;
+                (o.items || []).forEach(it => {
+                    slipLod += getItemMetrics(it).lod;
+                });
+                deptTotals[dept] = (deptTotals[dept] || 0) + slipLod;
+            });
+
+            const deptSummaryEl = document.getElementById('repDeptSummary');
+            const deptEntries = Object.entries(deptTotals);
+            deptSummaryEl.innerHTML = deptEntries.length > 0
+                ? deptEntries.map(([d, qty]) => `<div class="rep-dept-chip">${d}: <span>${qty} قطعة</span></div>`).join('')
+                : '';
+
+            const listEl = document.getElementById('dailyReportList');
+            if (filteredOrders.length === 0) {
+                document.getElementById('repSlipsCount').textContent = '0';
+                document.getElementById('repOrdersCount').textContent = '0';
+                document.getElementById('repLoadedSum').textContent = '0';
+                document.getElementById('repRemSum').textContent = '0';
+                listEl.innerHTML = `<div style="padding:26px; text-align:center; color:var(--muted); font-weight:800; border:1px solid var(--line); background:#fafbfd;">لا توجد سندات تحميل مسجلة بتاريخ ${targetDate}${selectedDept !== 'all' ? ` في (${selectedDept})` : ''}.</div>`;
+                return;
+            }
+
+            listEl.innerHTML = filteredOrders.map(o => {
                 const items = o.items || [];
-                const driver = o.driver_name && o.driver_name !== '-' ? o.driver_name : '---';
-                const car = o.car_number && o.car_number !== '-' ? o.car_number : '---';
-                const dept = o.department || '---';
+                let slipLod = 0;
+                let slipRem = 0;
 
-                if (items.length === 0) {
-                    rows.push(`
-                        <tr>
-                            <td style="font-weight:900; color:#0f172a;">#${o.order_seq}</td>
-                            <td>
-                                <div style="font-weight:900;">${driver}</div>
-                                <div style="font-size:10.5px; color:var(--muted);">سيارة: ${car} | ${dept}</div>
-                            </td>
-                            <td colspan="4" style="color:var(--muted);">لا توجد طلبات مسجلة بهذا السند</td>
-                        </tr>
-                    `);
-                } else {
-                    items.forEach(it => {
+                const rowsHtml = items.length === 0
+                    ? '<tr><td colspan="6" style="padding:10px; color:var(--muted);">لا توجد بنود</td></tr>'
+                    : items.map((it, idx) => {
                         const { tot, lod, rem } = getItemMetrics(it);
-                        totalOrdersCount += 1;
-                        totalLoadedSum += lod;
-                        totalRemSum += rem;
-
+                        slipLod += lod;
+                        slipRem += rem;
+                        const st = rem === 0
+                            ? '<span class="st-tag st-ok">كامل</span>'
+                            : `<span class="st-tag st-bad">ناقص ${rem}</span>`;
                         const refBadge = buildRefBadgeHtml(it);
-                        const statusText = rem === 0
-                            ? `<span class="st-tag st-ok">تحمّل كامل (${lod}/${tot})</span>`
-                            : `<span class="st-tag st-bad">تحمّل ${lod} — لم يُحمّل ${rem}</span>`;
-
-                        rows.push(`
+                        return `
                             <tr class="${rem > 0 ? 'row-short' : ''}">
-                                <td style="font-weight:900; color:#0f172a;">#${o.order_seq}</td>
+                                <td style="font-weight:900; color:var(--navy);">${idx + 1}</td>
+                                <td>${it.num}</td>
                                 <td>
-                                    <div style="font-weight:900; color:#0f172a;">${driver}</div>
-                                    <div style="font-size:10.5px; color:var(--muted);">سيارة: ${car} | ${dept}</div>
-                                </td>
-                                <td>
-                                    <div style="font-weight:900;">#${it.num}</div>
-                                    <div style="font-size:11.5px; color:var(--muted);">${it.cust || '-'}</div>
+                                    <div>${it.cust}</div>
                                     ${refBadge}
                                 </td>
-                                <td style="font-weight:900;">${lod} <span style="font-size:10.5px; color:var(--muted);">/ ${tot}</span></td>
-                                <td style="font-weight:900; color:${rem === 0 ? 'var(--muted)' : 'var(--danger)'};">${rem}</td>
-                                <td>${statusText}</td>
+                                <td>${tot}</td>
+                                <td style="font-weight:900; color:${rem === 0 ? 'var(--ok)' : 'var(--danger)'};">${lod}</td>
+                                <td>${st}</td>
                             </tr>
-                        `);
-                    });
-                }
-            });
+                        `;
+                    }).join('');
+
+                totalOrdersCount += items.length;
+                totalLoadedSum += slipLod;
+                totalRemSum += slipRem;
+
+                return `
+                    <div class="rep-slip-card">
+                        <div class="rep-slip-head">
+                            <div class="rep-slip-meta">
+                                <span class="rep-slip-seq">سند #${o.order_seq}</span>
+                                <span style="color:var(--gold);">${o.order_time || ''}</span>
+                                <span>القسم: ${o.department || '-'}</span>
+                                <span>السائق: ${o.driver_name || '-'}</span>
+                                <span>السيارة: ${o.car_number || '-'}</span>
+                            </div>
+                            <div class="no-print" style="display:flex; gap:5px;">
+                                <button class="btn btn-navy btn-sm" onclick="viewArchived(${o.id})">عرض</button>
+                                <button class="btn btn-gold btn-sm" onclick="editArchived(${o.id})">تعديل</button>
+                            </div>
+                        </div>
+                        <div style="overflow-x:auto;">
+                            <table class="corp-table" style="min-width:440px;">
+                                <thead>
+                                    <tr>
+                                        <th style="width:7%;">م</th>
+                                        <th style="width:16%;">رقم الطلب</th>
+                                        <th>اسم الزبون / البيان</th>
+                                        <th style="width:11%;">الكلي</th>
+                                        <th style="width:12%;">المحمّل</th>
+                                        <th style="width:16%;">الحالة</th>
+                                    </tr>
+                                </thead>
+                                <tbody>${rowsHtml}</tbody>
+                            </table>
+                        </div>
+                        <div class="rep-slip-foot">
+                            <span>عدد الطلبات بالسند: ${items.length}</span>
+                            <span style="color:var(--ok);">المحمّل بالسند: ${slipLod}</span>
+                            <span style="color:${slipRem === 0 ? 'var(--muted)' : 'var(--danger)'};">المتبقي: ${slipRem}</span>
+                        </div>
+                    </div>
+                `;
+            }).join('');
 
             document.getElementById('repSlipsCount').textContent = filteredOrders.length;
             document.getElementById('repOrdersCount').textContent = totalOrdersCount;
             document.getElementById('repLoadedSum').textContent = totalLoadedSum;
             document.getElementById('repRemSum').textContent = totalRemSum;
-            document.getElementById('repFooterSummary').textContent =
-                `السندات: ${filteredOrders.length} — الطلبات: ${totalOrdersCount} — المحمّل: ${totalLoadedSum} — المتبقي: ${totalRemSum}`;
-
-            const bodyEl = document.getElementById('dailyReportBody');
-            if (filteredOrders.length === 0) {
-                bodyEl.innerHTML = `<div style="padding:26px; text-align:center; color:var(--muted); font-weight:800;">لا توجد سندات تحميل بتاريخ ${targetDate}${selectedDept !== 'all' ? ` في (${selectedDept})` : ''}.</div>`;
-                return;
-            }
-
-            bodyEl.innerHTML = `
-                <div style="overflow-x:auto;">
-                    <table class="rep-table">
-                        <thead>
-                            <tr>
-                                <th style="width: 9%;">السند</th>
-                                <th style="width: 22%;">الشفير / السيارة</th>
-                                <th>الطلب / الزبون</th>
-                                <th style="width: 14%;">المحمّل / الكلي</th>
-                                <th style="width: 10%;">المتبقي</th>
-                                <th style="width: 21%;">ماذا تحمّل وماذا لا</th>
-                            </tr>
-                        </thead>
-                        <tbody>${rows.join('')}</tbody>
-                    </table>
-                </div>
-            `;
         }
 
         function printDailyReport() {
